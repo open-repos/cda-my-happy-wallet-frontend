@@ -32,7 +32,10 @@ export const FormDialog = ({
       )
     )
       return;
-    const box = field.getBoundingClientRect();
+    // Amount controls belong to the focused input and should stay above the keyboard.
+    const box = (
+      field.closest(".amount-input") ?? field
+    ).getBoundingClientRect();
     const bounds = surface.current.getBoundingClientRect();
     const top = bounds.top + 16;
     const bottom = bounds.bottom - 16;

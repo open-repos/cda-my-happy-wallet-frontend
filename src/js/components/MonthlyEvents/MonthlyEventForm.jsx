@@ -1,10 +1,14 @@
+import { AmountInput } from "../Fields/AmountInput";
 import { FormHeader } from "../Forms/FormHeader";
 import { FormActions } from "../Actions/FormActions";
 import { DeleteConfirmation } from "../Actions/DeleteConfirmation";
 import { ActionButton } from "../Actions/ActionButton";
 import { useFormFocus } from "../../hooks/useFormFocus";
 import React, { useEffect, useId, useRef, useState } from "react";
-import { isPositiveAmount, normalizeDecimal } from "../../utils/decimalInput";
+import {
+  normalizeAmount,
+  parseAmountCents,
+} from "../../utils/amountExpression";
 import {
   EVENT_RECURRENCE_OPTIONS,
   isEventRecurrence,
@@ -33,7 +37,7 @@ const validate = (event) => {
   const errors = {};
   if (event.title.trim().length < 2 || event.title.trim().length > 50)
     errors.title = "Le titre doit contenir entre 2 et 50 caractères.";
-  if (!isPositiveAmount(event.amount))
+  if (parseAmountCents(event.amount, { min: 1 }) === null)
     errors.amount =
       "Saisissez un montant positif avec deux décimales maximum, par exemple 12,50.";
   if (!isDate(event.startDate))
@@ -122,7 +126,7 @@ export const MonthlyEventForm = ({
     try {
       await onSave({
         title: values.title.trim(),
-        amount: normalizeDecimal(values.amount),
+        amount: normalizeAmount(values.amount, { min: 1 }),
         currency: values.currency,
         kind: values.kind,
         startDate: values.startDate,
@@ -170,24 +174,17 @@ export const MonthlyEventForm = ({
             <span id={controlId("title-error")}>{errors.title}</span>
           )}
         </label>
-        <label htmlFor={controlId("amount")}>
-          Montant
-          <span className="monthly-event-form__amount">
-            <input
-              id={controlId("amount")}
-              name="amount"
-              inputMode="decimal"
-              value={values.amount}
-              onChange={update}
-              placeholder="0.00"
-              {...field("amount")}
-            />
-            <span>EUR</span>
-          </span>
-          {errors.amount && (
-            <span id={controlId("amount-error")}>{errors.amount}</span>
-          )}
-        </label>
+        <AmountInput
+          id={controlId("amount")}
+          label="Montant"
+          name="amount"
+          value={values.amount}
+          onChange={update}
+          disabled={isSaving}
+          showCurrency
+          placeholder="0.00"
+          error={errors.amount}
+        />
         <label htmlFor={controlId("start-date")}>
           Date de début
           <input

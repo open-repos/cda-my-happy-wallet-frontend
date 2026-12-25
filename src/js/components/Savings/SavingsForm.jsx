@@ -1,9 +1,10 @@
+import { AmountInput } from "../Fields/AmountInput";
 import React, { useRef, useState } from "react";
 import { FormDialog } from "../Forms/FormDialog";
 import { Button } from "../Actions/Button";
 import { LiveMessage } from "../LiveMessage";
 import { savingsService, isSavingsDate } from "../../services/savingsService";
-import { parseHundredths } from "../../utils/decimalInput";
+import { parseAmountCents } from "../../utils/amountExpression";
 import { savingsToday } from "./savingsFormat";
 import { SavingsMovements } from "./SavingsMovements";
 
@@ -46,15 +47,12 @@ export const SavingsForm = ({ mode, account, goals, mutation, onClose }) => {
     event.preventDefault();
     if (submitting.current || mutation.busy) return;
     setError("");
-    const cents = parseHundredths(amount);
+    const cents = parseAmountCents(amount, { min: transfer ? 1 : 0 });
     if (!uncertain) {
       let failure = "";
       if (["create", "rename"].includes(mode) && !validName(name))
         failure = "Le nom doit contenir entre 2 et 50 caractères.";
-      else if (
-        (transfer || mode === "create") &&
-        (cents === null || cents > 9999999999 || (transfer && cents <= 0))
-      )
+      else if ((transfer || mode === "create") && cents === null)
         failure = transfer
           ? "Saisissez un montant strictement positif avec au plus deux décimales."
           : "Saisissez un solde positif ou nul avec au plus deux décimales.";
@@ -158,21 +156,22 @@ export const SavingsForm = ({ mode, account, goals, mutation, onClose }) => {
           </label>
         )}
         {(mode === "create" || transfer) && (
-          <label>
-            {mode === "create"
-              ? "Solde initial"
-              : mode === "deposit"
-              ? "Montant à déposer"
-              : "Montant à retirer"}
-            <input
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              inputMode="decimal"
-              disabled={locked}
-              required
-              aria-describedby="savings-impact"
-            />
-          </label>
+          <AmountInput
+            label={
+              mode === "create"
+                ? "Solde initial"
+                : mode === "deposit"
+                ? "Montant à déposer"
+                : "Montant à retirer"
+            }
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            currency={transfer ? account.currency : currency}
+            min={transfer ? 1 : 0}
+            disabled={locked}
+            required
+            aria-describedby="savings-impact"
+          />
         )}
         {transfer && (
           <label>

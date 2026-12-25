@@ -379,6 +379,9 @@
     grid-template-rows: 2.75rem 1rem;
     gap: 0;
   }
+  .inline-cell:has(.amount-input) {
+    grid-template-rows: auto 1rem;
+  }
   .inline-cell__label {
     position: absolute;
     width: 1px;
@@ -566,4 +569,17 @@
 .compact-money-list__empty {
   margin: 1rem 0;
   color: var(--ds-color-text-secondary);
+}
+
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  /* Desktop table editing keeps the original tab order and row height.
+     A calculation may expand the row to show its result or error. */
+  .inline-cell:has(.amount-input):not(
+      :has(.amount-input__result:not(:empty), .amount-input__error:not(:empty))
+    ) {
+    grid-template-rows: 2.75rem 1rem;
+  }
+  .inline-cell :is(.amount-input__operators, .amount-input__result:empty) {
+    display: none;
+  }
 }

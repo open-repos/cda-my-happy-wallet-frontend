@@ -1,3 +1,4 @@
+import { AmountInput } from "../Fields/AmountInput";
 import { CategorySelect } from "../Categories/CategorySelect";
 import { FixedEnvelopeFields } from "./FixedEnvelopeFields";
 import {
@@ -263,7 +264,13 @@ export const FixedInlineEditor = ({
         {cell(
           "montant",
           income ? "Montant reçu par mois" : "Montant total par échéance",
-          decimal,
+          (props) => (
+            <AmountInput
+              {...props}
+              currency={values.devise}
+              min={income ? 100 : 1}
+            />
+          ),
           monthly
         )}
       </td>

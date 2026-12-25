@@ -1,30 +1,22 @@
 import { useEffect, useState } from "react";
-/** A wide phone in landscape still has a software keyboard. */
+
+/** The keyboard can keep occluding the page after the input has blurred. */
 export const useVisualKeyboard = () => {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return undefined;
     const update = () => {
-      const editable = document.activeElement?.matches(
-        'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]),textarea,[contenteditable="true"]'
-      );
-      const viewport = window.visualViewport;
+      // Ignore pinch zoom: its reduced viewport does not indicate a keyboard.
       setVisible(
-        Boolean(
-          editable && viewport && viewport.height < window.innerHeight - 80
-        )
+        (viewport.scale ?? 1) === 1 && viewport.height < window.innerHeight - 80
       );
     };
-    const observer = new MutationObserver(update);
-    observer.observe(document.body, { childList: true, subtree: true });
-    document.addEventListener("focusin", update);
-    document.addEventListener("focusout", update);
-    window.visualViewport?.addEventListener("resize", update);
+    update();
+    viewport.addEventListener("resize", update);
     window.addEventListener("resize", update);
     return () => {
-      observer.disconnect();
-      document.removeEventListener("focusin", update);
-      document.removeEventListener("focusout", update);
-      window.visualViewport?.removeEventListener("resize", update);
+      viewport.removeEventListener("resize", update);
       window.removeEventListener("resize", update);
     };
   }, []);

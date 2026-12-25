@@ -1,3 +1,4 @@
+import { AmountInput } from "../Fields/AmountInput";
 import { FormActions } from "../Actions/FormActions";
 import { ActionButton } from "../Actions/ActionButton";
 import { FixedCategorySelect } from "./FixedCategorySelect";
@@ -105,30 +106,34 @@ export const FixedIncomeForm = ({
       >
         <fieldset disabled={busy}>
           <legend className="sr-only">Détails de l’entrée fixe</legend>
-          {[
-            ["titre", "Titre de l’entrée"],
-            ["montant", "Montant reçu par mois"],
-          ].map(([name, label]) => (
-            <div className="fixed-charge-field" key={name}>
-              <label htmlFor={`income-${name}`}>{label}</label>
-              <input
-                id={`income-${name}`}
-                name={name}
-                value={values[name]}
-                onChange={change}
-                ref={name === "titre" ? titleRef : undefined}
-                inputMode={name === "montant" ? "decimal" : undefined}
-                maxLength={name === "titre" ? 50 : undefined}
-                aria-invalid={Boolean(errors[name])}
-                aria-describedby={
-                  errors[name] ? `income-${name}-error` : undefined
-                }
-              />
-              {errors[name] && (
-                <span id={`income-${name}-error`}>{errors[name]}</span>
-              )}
-            </div>
-          ))}
+          <div className="fixed-charge-field">
+            <label htmlFor="income-titre">Titre de l’entrée</label>
+            <input
+              id="income-titre"
+              name="titre"
+              value={values.titre}
+              onChange={change}
+              ref={titleRef}
+              maxLength={50}
+              aria-invalid={Boolean(errors.titre)}
+              aria-describedby={errors.titre ? "income-titre-error" : undefined}
+            />
+            {errors.titre && (
+              <span id="income-titre-error">{errors.titre}</span>
+            )}
+          </div>
+          <div className="fixed-charge-field">
+            <AmountInput
+              id="income-montant"
+              label="Montant reçu par mois"
+              name="montant"
+              value={values.montant}
+              onChange={change}
+              currency={values.devise}
+              min={100}
+              error={errors.montant}
+            />
+          </div>
           {categories && (
             <FixedCategorySelect
               id="income-category"

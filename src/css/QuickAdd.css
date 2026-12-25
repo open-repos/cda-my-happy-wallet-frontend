@@ -69,40 +69,6 @@
   outline-offset: 0;
 }
 @media (max-width: 767px) {
-  /* A real layout row: content scrolls above it and can never pass behind the FAB. */
-  .quick-add-root {
-    display: flex;
-    flex-direction: column;
-    height: var(--quick-add-viewport-height, 100dvh);
-  }
-  .quick-add-root .protected-layout {
-    flex: 1 1 0;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    scroll-padding-block: var(--ds-primitive-space-4);
-  }
-  .quick-add-root .protected-layout__content {
-    min-height: 100%;
-    padding-bottom: var(--ds-primitive-space-6);
-  }
-  .quick-add-dock {
-    position: relative;
-    z-index: calc(var(--ds-z-index-overlay) + 1);
-    display: flex;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ds-primitive-space-3);
-    padding: var(--web-quick-add-space)
-      max(1rem, env(safe-area-inset-right, 0px))
-      calc(var(--web-quick-add-space) + env(safe-area-inset-bottom, 0px))
-      max(1rem, env(safe-area-inset-left, 0px));
-    border-top: var(--ds-border-width-default) solid
-      var(--ds-color-border-subtle);
-    background: var(--ds-color-background-surface);
-    color: var(--ds-color-text-secondary);
-  }
   .quick-add-dock__context {
     font-size: var(--ds-primitive-font-size-xs);
     text-align: left;
@@ -163,7 +129,9 @@
   .quick-add-root {
     display: flex;
     flex-direction: column;
-    height: var(--quick-add-viewport-height, 100dvh);
+    /* The software keyboard can shrink the visual viewport without
+       resizing the layout viewport. Only the dialog follows that shrink. */
+    height: 100dvh;
   }
   /* On :root, as the menu dialog is a portal outside the quick add root. */
   :root {

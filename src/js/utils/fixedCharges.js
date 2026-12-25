@@ -1,4 +1,5 @@
 import { envelopeMonth, validEffectiveMonth } from "./envelopes";
+import { parseAmountCents } from "./amountExpression";
 import { parseHundredths } from "./decimalInput";
 export const CHARGE_PERIODS = [
   { value: "MENSUELLE", label: "Mensuelle — tous les mois", months: 1 },
@@ -27,8 +28,8 @@ export const validateCharge = (values) => {
   const title = values.titre.trim();
   if (title.length < 2 || title.length > 50)
     errors.titre = "Saisissez un titre de 2 à 50 caractères.";
-  const amount = hundredths(values.montant);
-  if (amount === null || amount < 1 || amount > 9999999999)
+  const amount = parseAmountCents(values.montant, { min: 1 });
+  if (amount === null)
     errors.montant =
       "Saisissez un montant de 0,01 à 99 999 999,99, avec au plus deux décimales.";
   const share = hundredths(values.pourcentagePersonnel);
@@ -49,19 +50,12 @@ export const validateCharge = (values) => {
 const decimal = (cents) =>
   `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
 export const chargePreview = (values) => {
-  const amount = hundredths(values.montant);
+  const amount = parseAmountCents(values.montant, { min: 1 });
   const share = hundredths(values.pourcentagePersonnel);
   const period = CHARGE_PERIODS.find(
     ({ value }) => value === values.periodicite
   );
-  if (
-    amount === null ||
-    amount < 1 ||
-    amount > 9999999999 ||
-    share === null ||
-    share > 10000 ||
-    !period
-  )
+  if (amount === null || share === null || share > 10000 || !period)
     return null;
   const round = (divisor) =>
     Math.floor((amount * share + divisor / 2) / divisor);
@@ -81,7 +75,7 @@ export const chargeInitialValues = (charge) => ({
 });
 export const chargeBody = (values) => ({
   titre: values.titre.trim(),
-  montant: hundredths(values.montant) / 100,
+  montant: parseAmountCents(values.montant, { min: 1 }) / 100,
   devise: values.devise,
   periodicite: values.periodicite,
   pourcentagePersonnel: hundredths(values.pourcentagePersonnel) / 100,
