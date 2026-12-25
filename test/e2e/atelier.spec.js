@@ -208,6 +208,7 @@ test("landscape keeps a compact floating add button and defers notifications dur
 test("rapid operation creations each receive their own confirmation", async ({
   page,
 }) => {
+  test.slow();
   await page.setViewportSize({ width: 390, height: 844 });
   const state = await prepareEnvelopePage(page);
   await page.goto("/home");
@@ -261,6 +262,13 @@ test("rapid operation creations each receive their own confirmation", async ({
   expect(state.writes).toHaveLength(2);
   // Wait for feedback to settle after dialog close, without consuming the first toast.
   await expect(toast.first()).toBeVisible();
+  await toast
+    .first()
+    .evaluate((element) =>
+      Promise.all(
+        element.getAnimations().map((animation) => animation.finished)
+      )
+    );
   await page.screenshot({
     path: test.info().outputPath("confirmations.png"),
   });

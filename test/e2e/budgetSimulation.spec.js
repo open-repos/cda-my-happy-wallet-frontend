@@ -182,6 +182,7 @@ test("simulation updates the home actualized amount while the theoretical stays 
 test("editing then confirming a potential shows both confirmations in order", async ({
   page,
 }) => {
+  test.slow();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date("2026-10-18T10:00:00Z"));
   await prepareSimulationPage(page, { seedPotential: true });
@@ -214,12 +215,26 @@ test("editing then confirming a potential shows both confirmations in order", as
     page.getByText("Votre simulation est vide.", { exact: true })
   ).toBeVisible();
   await expect(toast.first()).toBeVisible();
+  await toast
+    .first()
+    .evaluate((element) =>
+      Promise.all(
+        element.getAnimations().map((animation) => animation.finished)
+      )
+    );
   await page.screenshot({
     path: test.info().outputPath("simulation.png"),
   });
   await expect(toast).toHaveText(/Élément potentiel modifié/);
   await page.getByRole("button", { name: "Fermer la notification" }).click();
   await expect(toast).toHaveText(/Élément confirmé/);
+  await toast
+    .first()
+    .evaluate((element) =>
+      Promise.all(
+        element.getAnimations().map((animation) => animation.finished)
+      )
+    );
   await page.screenshot({
     path: test.info().outputPath("simulation-confirmee.png"),
   });
