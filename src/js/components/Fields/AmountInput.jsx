@@ -110,7 +110,9 @@ export const AmountInput = ({
               key={operator}
               aria-label={action}
               disabled={props.disabled}
-              onPointerDown={(event) => {
+              // Keep focus on the input without cancelling the click that
+              // WebKit synthesizes from a touch.
+              onMouseDown={(event) => {
                 if (document.activeElement === input.current)
                   event.preventDefault();
               }}

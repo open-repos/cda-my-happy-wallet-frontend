@@ -80,8 +80,15 @@ test("operation amount keeps decimal input and sends only the resolved calculati
   await amount.evaluate((input) => input.scrollIntoView({ block: "center" }));
   await page.screenshot({ path: test.info().outputPath("saisie.png") });
   const divide = dialog.getByRole("button", { name: "Diviser", exact: true });
+  await amount.evaluate((input) => {
+    input.addEventListener("blur", () => (input.dataset.blurred = "true"), {
+      once: true,
+    });
+  });
   await divide.tap({ timeout: 3000 });
+  await expect(amount).toHaveValue("100÷");
   await expect(amount).toBeFocused();
+  await expect(amount).not.toHaveAttribute("data-blurred", "true");
   await expect(
     dialog.getByRole("status").filter({ hasText: "Complétez le calcul." })
   ).toBeVisible();
