@@ -204,3 +204,80 @@ test("landscape keeps a compact floating add button and defers notifications dur
   await page.getByRole("button", { name: "Annuler", exact: true }).click();
   await expect(dock).toBeVisible();
 });
+
+test("rapid operation creations each receive their own confirmation", async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const state = await prepareEnvelopePage(page);
+  await page.goto("/home");
+  // Keep the first toast open while exercising the second write.
+  await page.addStyleTag({
+    content:
+      ".Toastify__progress-bar { animation-play-state: paused !important }",
+  });
+  const toast = page.locator(".Toastify__toast");
+  const announcement = page
+    .getByRole("status")
+    .filter({ hasText: /^Opération ajoutée\.$/ });
+  const add = async (title) => {
+    await page
+      .getByRole("button", { name: "Ajouter une opération ou un événement" })
+      .click();
+    await page
+      .getByRole("button", { name: /Dépense Opération réelle/ })
+      .click();
+    await page.getByLabel("Titre", { exact: true }).fill(title);
+    await page.getByRole("textbox", { name: /Montant/ }).fill("15");
+    await page
+      .getByRole("combobox", { name: "Catégorie", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("option", { name: "Alimentation", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Enregistrer", exact: true })
+      .dblclick();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+  await add("Premier achat");
+  await expect(toast).toHaveCount(1);
+  await expect(announcement).toHaveCount(1);
+  expect(state.writes).toHaveLength(1);
+  await expect
+    .poll(async () => {
+      const toastBox = await toast.boundingBox();
+      const contentBox = await page.locator(".protected-layout").boundingBox();
+      const fabBox = await page.locator(".quick-add-fab").boundingBox();
+      return (
+        toastBox.y >= contentBox.y + contentBox.height &&
+        toastBox.x + toastBox.width <= fabBox.x
+      );
+    })
+    .toBe(true);
+  const first = await toast.getAttribute("id");
+  await add("Deuxième achat");
+  expect(state.writes).toHaveLength(2);
+  // Wait for feedback to settle after dialog close, without consuming the first toast.
+  await expect(toast.first()).toBeVisible();
+  await toast
+    .first()
+    .evaluate((element) =>
+      Promise.all(
+        element.getAnimations().map((animation) => animation.finished)
+      )
+    );
+  await page.screenshot({
+    path: test.info().outputPath("confirmations.png"),
+  });
+  await expect(toast).toHaveCount(1);
+  await expect(toast).toHaveAttribute("id", first);
+  await page.getByRole("button", { name: "Fermer la notification" }).click();
+  await expect(toast).not.toHaveAttribute("id", first);
+  await expect(announcement).toHaveCount(1);
+  await expect(toast).toHaveText(/Opération ajoutée/);
+  await page.getByRole("button", { name: "Fermer la notification" }).click();
+  await expect(toast).toHaveCount(0);
+});

@@ -77,8 +77,12 @@ describe("common mutation confirmations", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ajouter" }));
     await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
     expect(write).toHaveBeenCalledTimes(1);
-    expect(spy.mock.calls[0][1]).toMatchObject({ role: "status" });
-    expect(screen.queryAllByText("Opération ajoutée.")).toHaveLength(1);
+    expect(spy.mock.calls[0][1]).toMatchObject({ role: "presentation" });
+    expect(
+      screen
+        .getAllByRole("status")
+        .filter((region) => region.textContent === "Opération ajoutée.")
+    ).toHaveLength(1);
     expect(
       document.querySelectorAll(".live-message__region")[0]
     ).toBeEmptyDOMElement();

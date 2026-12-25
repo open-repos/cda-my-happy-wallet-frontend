@@ -73,3 +73,32 @@
     max-inline-size: none;
   }
 }
+
+@media (max-width: 767px), (max-width: 1199px) and (max-height: 600px) {
+  /* Reserve a strip for the notification, beside the floating action. */
+  body:has(.quick-add-root) {
+    --mutation-toast-space: min(7rem, 32dvh);
+  }
+  body:has(> .mutation-notifications:not([hidden]) .Toastify__toast)
+    .quick-add-root {
+    block-size: calc(100dvh - var(--mutation-toast-space));
+  }
+  body:has(.quick-add-root) .mutation-notifications .Toastify__toast-container {
+    top: auto;
+    bottom: env(safe-area-inset-bottom, 0px);
+    left: max(1rem, env(safe-area-inset-left, 0px));
+    right: auto;
+    transform: none;
+    inline-size: min(
+      30rem,
+      calc(100% - 6.5rem - env(safe-area-inset-right, 0px))
+    );
+    max-block-size: calc(
+      var(--mutation-toast-space) - env(safe-area-inset-bottom, 0px)
+    );
+    overflow-x: hidden;
+  }
+  body:has(.quick-add-root) .mutation-notifications .Toastify__toast {
+    margin-bottom: var(--ds-primitive-space-2);
+  }
+}
