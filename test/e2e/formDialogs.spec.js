@@ -223,3 +223,84 @@ for (const width of [320, 390, 768, 1440]) {
     await page.screenshot({ path: test.info().outputPath("aligned-date.png") });
   });
 }
+
+for (const [path, triggerName, choice, submit] of [
+  [
+    "/home",
+    "Ajouter une opération ou un événement",
+    /^Dépense Opération réelle/,
+    false,
+  ],
+  ["/calendrier", "Ajouter au calendrier", /^Événement confirmé/, true],
+]) {
+  test(`iPhone-width creation recovers from keyboard resizing on ${path}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await keyboardViewport(page, 390);
+    await page.clock.setFixedTime(new Date("2026-10-18T10:00:00Z"));
+    await prepareProtectedPage(page);
+    let writes = 0;
+    await page.route(/\/v1\/events(?:\?.*)?$/, async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      writes++;
+      return route.fulfill({
+        status: 201,
+        json: { data: { id: 501, ...route.request().postDataJSON() } },
+      });
+    });
+    await page.goto(path);
+    const layout = page.locator(".protected-layout");
+    const trigger = page.getByRole("button", {
+      name: triggerName,
+      exact: true,
+    });
+    const initialHeight = await layout.evaluate((el) => el.clientHeight);
+    await trigger.click();
+    const scrollBefore = await layout.evaluate((el) => el.scrollTop);
+    await page.getByRole("button", { name: choice }).click();
+    const dialog = page.getByRole("dialog", { name: "Création au budget" });
+    const title = dialog.getByLabel("Titre", { exact: true });
+    await title.fill("Exemple synthétique");
+    await page.evaluate(() => window.setKeyboardViewport(380, 24));
+    await assertAboveKeyboard(title);
+    await page.screenshot({ path: test.info().outputPath("saisie.png") });
+    expect
+      .soft(await layout.evaluate((el) => el.clientHeight))
+      .toBe(initialHeight);
+    await page.evaluate(() => window.setKeyboardViewport(844));
+    await expect(dialog).toHaveCSS("height", "844px");
+    await expect(title).toHaveValue("Exemple synthétique");
+
+    await dialog.locator("input[name=amount]").fill("12,50");
+    await page.evaluate(() => window.setKeyboardViewport(380, 24));
+    await dialog
+      .getByRole("button", {
+        name: submit ? "Enregistrer" : "Annuler",
+        exact: true,
+      })
+      .click();
+    await expect(dialog).toBeHidden();
+    await page.screenshot({
+      path: test.info().outputPath("dialogue-ferme.png"),
+    });
+    await expect
+      .soft(page.locator(".quick-add-fab"))
+      .toBeHidden({ timeout: 1000 });
+    await page.evaluate(() => window.setKeyboardViewport(844));
+    await expect(trigger).toBeFocused();
+    expect(await layout.evaluate((el) => el.clientHeight)).toBe(initialHeight);
+    if (!submit) {
+      expect(await layout.evaluate((el) => el.scrollTop)).toBe(scrollBefore);
+    }
+    await expect
+      .poll(() =>
+        layout.evaluate((el) => {
+          el.scrollTop = el.scrollHeight;
+          return el.scrollTop;
+        })
+      )
+      .toBeGreaterThan(0);
+    expect(writes).toBe(submit ? 1 : 0);
+  });
+}
