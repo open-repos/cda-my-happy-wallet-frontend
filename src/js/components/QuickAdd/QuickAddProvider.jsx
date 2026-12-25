@@ -3,7 +3,6 @@ import { MutationFeedbackContext } from "../Notifications/MutationFeedbackContex
 import { useVisualKeyboard } from "../../hooks/useVisualKeyboard";
 import { useHideOnScroll } from "../../hooks/useHideOnScroll";
 import { FormDialog } from "../Forms/FormDialog";
-import { useViewportBounds } from "../../hooks/useViewportBounds";
 import { ActionButton } from "../Actions/ActionButton";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
@@ -62,34 +61,26 @@ export const QuickAddProvider = ({ children }) => {
     fab = useRef(null),
     root = useRef(null);
   const busy = simulation.mutationStatus === "loading";
-  const viewportStyle = useViewportBounds();
   // Mobile: the floating button steps aside while the page scrolls down.
   const away = useHideOnScroll(root, ".protected-layout", location.pathname);
   const menuOpen = panel?.kind === "menu";
-  const restore = () => {
-    let remaining = 4;
-    const focusVisibleTrigger = () => {
-      const target =
-        returnFocus.current?.isConnected && !returnFocus.current.disabled
-          ? returnFocus.current
-          : fab.current;
-      const visible =
-        target?.getClientRects().length && !target.closest("[inert],[hidden]");
-      // Last frame: focus anyway instead of giving up (no layout under jsdom).
-      if (visible || remaining === 0) target?.focus();
-      else {
-        remaining -= 1;
-        requestAnimationFrame(focusVisibleTrigger);
-      }
-    };
-    requestAnimationFrame(focusVisibleTrigger);
-  };
-  const wasOpen = useRef(false);
+  const restorePending = useRef(false);
   useEffect(() => {
-    // Restore after the child form's cleanup; its focus hook also restores focus.
-    if (wasOpen.current && !panel) restore();
-    wasOpen.current = Boolean(panel);
-  }, [panel]);
+    if (panel) {
+      restorePending.current = true;
+      return undefined;
+    }
+    if (keyboardVisible || notifications.blocked || !restorePending.current)
+      return undefined;
+    const frame = requestAnimationFrame(() => {
+      const target = returnFocus.current?.isConnected
+        ? returnFocus.current
+        : fab.current;
+      restorePending.current = false;
+      if (target && !target.disabled) target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [panel, keyboardVisible, notifications.blocked]);
   const contextDate =
     location.pathname === "/calendrier" && calendarDate
       ? calendarDate
@@ -175,7 +166,7 @@ export const QuickAddProvider = ({ children }) => {
         setCalendarDate,
       }}
     >
-      <div ref={root} className="quick-add-root" style={viewportStyle}>
+      <div ref={root} className="quick-add-root">
         {children}
         <div className="quick-add-feedback">
           <LiveMessage

@@ -172,9 +172,9 @@ test("software viewport resize keeps the draft, scrolling and tight focus usable
       configurable: true,
       value: viewport,
     });
-    window.resizeTestViewport = () => {
-      viewport.height = 420;
-      viewport.offsetTop = 20;
+    window.resizeTestViewport = (height, offsetTop) => {
+      viewport.height = height;
+      viewport.offsetTop = offsetTop;
       viewport.dispatchEvent(new Event("resize"));
     };
   });
@@ -189,7 +189,7 @@ test("software viewport resize keeps the draft, scrolling and tight focus usable
   await dialog
     .getByLabel("Titre", { exact: true })
     .fill("Clavier et brouillon");
-  await page.evaluate(() => window.resizeTestViewport());
+  await page.evaluate(() => window.resizeTestViewport(420, 20));
   await expect(dialog).toHaveCSS("height", "420px");
   await expect(dialog).toHaveCSS("top", "20px");
   const cancel = dialog.getByRole("button", { name: "Annuler", exact: true });
@@ -200,6 +200,8 @@ test("software viewport resize keeps the draft, scrolling and tight focus usable
     "Clavier et brouillon"
   );
   await cancel.click();
+  await expect(page.locator(".quick-add-fab")).toBeHidden();
+  await page.evaluate(() => window.resizeTestViewport(844, 0));
   await expect(page.locator(".quick-add-fab")).toBeFocused();
 });
 
