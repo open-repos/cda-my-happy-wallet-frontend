@@ -1,4 +1,11 @@
-import React, { useId, useLayoutEffect, useRef } from "react";
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { useVisualViewport } from "../../hooks/useViewportBounds";
 import { evaluateAmount } from "../../utils/amountExpression";
 import "../../../css/AmountInput.css";
 
@@ -25,6 +32,11 @@ export const AmountInput = ({
   const feedbackId = `${fieldId}-calculation`;
   const errorId = `${fieldId}-error`;
   const input = useRef(null);
+  const control = useRef(null);
+  const [engaged, setEngaged] = useState(false);
+  const viewport = useVisualViewport(engaged);
+  const docked =
+    engaged && viewport.keyboard && !props.readOnly && !props.disabled;
   const caret = useRef(null);
   const calculation = evaluateAmount(value, { min, max });
   const fallbackError = calculation.error ? "" : error;
@@ -47,6 +59,29 @@ export const AmountInput = ({
         ? `≈ ${formatted} (arrondi)`
         : `= ${formatted}`
       : "");
+
+  useEffect(() => {
+    if (
+      !viewport.keyboard &&
+      !control.current?.contains(document.activeElement)
+    )
+      setEngaged(false);
+  }, [viewport.keyboard]);
+
+  useEffect(() => {
+    if (!engaged) return undefined;
+    const switchField = (event) => {
+      if (
+        !control.current?.contains(event.target) &&
+        event.target.matches(
+          "input, textarea, select, [contenteditable], [role=combobox]"
+        )
+      )
+        setEngaged(false);
+    };
+    document.addEventListener("focusin", switchField);
+    return () => document.removeEventListener("focusin", switchField);
+  }, [engaged]);
 
   useLayoutEffect(() => {
     if (caret.current === null) return;
@@ -72,7 +107,19 @@ export const AmountInput = ({
   };
 
   return (
-    <span className="amount-input">
+    <span
+      className="amount-input"
+      ref={control}
+      onFocus={() => setEngaged(true)}
+      onBlur={(event) => {
+        // Hold the toolbar through a form action while the keyboard retracts.
+        if (
+          !viewport.keyboard &&
+          !event.currentTarget.contains(event.relatedTarget)
+        )
+          setEngaged(false);
+      }}
+    >
       {label && <label htmlFor={fieldId}>{label}</label>}
       <span className="amount-input__row">
         <input
@@ -100,7 +147,18 @@ export const AmountInput = ({
       </span>
       {!props.readOnly && (
         <span
-          className="amount-input__operators"
+          className={`amount-input__operators${
+            docked ? " amount-input__operators--docked" : ""
+          }`}
+          style={
+            docked
+              ? {
+                  "--amount-keyboard-edge": `${
+                    viewport.top + viewport.height
+                  }px`,
+                }
+              : undefined
+          }
           role="group"
           aria-label="Opérateurs de calcul"
         >

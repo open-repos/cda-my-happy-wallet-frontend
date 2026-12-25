@@ -44,3 +44,39 @@
 .amount-input__result:empty {
   margin-block-start: calc(-1 * var(--ds-primitive-space-1));
 }
+
+@media (max-width: 767px),
+  (max-width: 1199px) and (max-height: 600px) and (pointer: coarse) {
+  :root {
+    --amount-toolbar-height: max(56px, 3.75rem);
+  }
+  .amount-input__operators--docked {
+    position: fixed;
+    inset-block-start: var(--amount-keyboard-edge);
+    inset-inline: max(0.75rem, env(safe-area-inset-left, 0px))
+      max(0.75rem, env(safe-area-inset-right, 0px));
+    z-index: var(--ds-z-index-overlay);
+    transform: translateY(-100%);
+    block-size: var(--amount-toolbar-height);
+    padding: var(--ds-primitive-space-1);
+    flex-wrap: nowrap;
+    border-radius: var(--ds-radius-control);
+    background: var(--ds-color-background-elevated);
+    box-shadow: var(--ds-shadow-overlay);
+  }
+  .amount-input__operators--docked button {
+    flex: 1 1 0;
+    font-size: var(--ds-primitive-font-size-lg);
+  }
+  .form-dialog:has(.amount-input__operators--docked) {
+    padding-block-end: calc(
+      var(--amount-toolbar-height) + var(--ds-primitive-space-1)
+    );
+  }
+  .form-dialog:has(.amount-input__operators--docked) .form-dialog__surface {
+    max-block-size: 100%;
+  }
+  .quick-add-root:has(.amount-input__operators--docked) .protected-layout {
+    scroll-padding-block-end: var(--amount-toolbar-height);
+  }
+}

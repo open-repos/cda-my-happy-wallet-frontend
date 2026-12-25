@@ -2,7 +2,12 @@ import { expect, test } from "@playwright/test";
 import { prepareEnvelopePage } from "./envelopesFixture.mjs";
 import { prepareSimulationPage } from "./simulationFixture.mjs";
 
-test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+test.use({
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  locale: "fr-FR",
+  timezoneId: "Europe/Paris",
+});
 
 const openCreation = async (page, trigger, choice) => {
   await page.getByRole("button", { name: trigger, exact: true }).click();
@@ -12,11 +17,8 @@ const openCreation = async (page, trigger, choice) => {
   return dialog;
 };
 
-test("operation amount keeps decimal input and sends only the resolved calculation", async ({
-  page,
-}) => {
-  const state = await prepareEnvelopePage(page);
-  await page.addInitScript(() => {
+const mockVisualViewport = (page) =>
+  page.addInitScript(() => {
     const viewport = Object.assign(new EventTarget(), {
       width: 390,
       height: 844,
@@ -29,6 +31,30 @@ test("operation amount keeps decimal input and sends only the resolved calculati
       value: viewport,
     });
   });
+
+const resizeVisualViewport = (page, height, offsetTop = 0) =>
+  page.evaluate(
+    ({ height, offsetTop }) => {
+      Object.assign(window.visualViewport, { height, offsetTop });
+      window.visualViewport.dispatchEvent(new Event("resize"));
+      window.visualViewport.dispatchEvent(new Event("scroll"));
+    },
+    { height, offsetTop }
+  );
+
+const expectToolbarAt = (toolbar, edge) =>
+  expect
+    .poll(async () => {
+      const box = await toolbar.boundingBox();
+      return Math.round(box.y + box.height);
+    })
+    .toBe(edge);
+
+test("operation amount keeps decimal input and sends only the resolved calculation", async ({
+  page,
+}) => {
+  const state = await prepareEnvelopePage(page);
+  await mockVisualViewport(page);
   await page.goto("/home");
   const dialog = await openCreation(
     page,
@@ -40,12 +66,13 @@ test("operation amount keeps decimal input and sends only the resolved calculati
   const amount = dialog.locator("input[name=amount]");
   await amount.fill("100");
   await expect(amount).toHaveAttribute("inputmode", "decimal");
+  const toolbar = dialog.getByRole("group", { name: "Opérateurs de calcul" });
+  await expect(toolbar).toHaveCSS("position", "static");
 
   // Mobile browser emulation has no system keyboard. Reduce VisualViewport
   // and draw a labelled, inert stand-in exclusively for the evidence captures.
+  await resizeVisualViewport(page, 550);
   await page.evaluate(() => {
-    window.visualViewport.height = 550;
-    window.visualViewport.dispatchEvent(new Event("resize"));
     const keyboard = document.createElement("div");
     keyboard.id = "test-decimal-keyboard";
     keyboard.setAttribute("aria-hidden", "true");
@@ -77,7 +104,23 @@ test("operation amount keeps decimal input and sends only the resolved calculati
     }
     document.body.append(keyboard);
   });
-  await amount.evaluate((input) => input.scrollIntoView({ block: "center" }));
+  await expect(toolbar).toHaveCSS("position", "fixed");
+  await expectToolbarAt(toolbar, 550);
+  await resizeVisualViewport(page, 550, 24);
+  await expectToolbarAt(toolbar, 574);
+  await resizeVisualViewport(page, 550);
+  await expectToolbarAt(toolbar, 550);
+  const surface = dialog.locator(".form-dialog__surface");
+  const originalScroll = await surface.evaluate((element) => {
+    const top = element.scrollTop;
+    element.scrollTop += 48;
+    return top;
+  });
+  await expectToolbarAt(toolbar, 550);
+  await surface.evaluate(
+    (element, top) => (element.scrollTop = top),
+    originalScroll
+  );
   await page.screenshot({ path: test.info().outputPath("saisie.png") });
   const divide = dialog.getByRole("button", { name: "Diviser", exact: true });
   await amount.evaluate((input) => {
@@ -104,13 +147,16 @@ test("operation amount keeps decimal input and sends only the resolved calculati
     .filter({ hasText: /33,33.*arrondi/ });
   await expect(result).toBeVisible();
   await expect
-    .poll(async () => (await result.boundingBox()).y)
-    .toBeLessThan(550);
+    .poll(async () => {
+      const box = await result.boundingBox();
+      return box.y + box.height <= (await toolbar.boundingBox()).y;
+    })
+    .toBe(true);
   await page.screenshot({ path: test.info().outputPath("calcul.png") });
   await page.evaluate(() => (document.documentElement.style.fontSize = "130%"));
-  const operators = dialog.getByRole("group", { name: "Opérateurs de calcul" });
+  await expectToolbarAt(toolbar, 550);
   for (const name of ["Additionner", "Soustraire", "Diviser"]) {
-    const box = await operators
+    const box = await toolbar
       .getByRole("button", { name, exact: true })
       .boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(48);
@@ -119,11 +165,15 @@ test("operation amount keeps decimal input and sends only the resolved calculati
   }
   await page.evaluate(() => (document.documentElement.style.fontSize = ""));
 
-  await page.evaluate(() => {
-    document.getElementById("test-decimal-keyboard").remove();
-    window.visualViewport.height = 844;
-    window.visualViewport.dispatchEvent(new Event("resize"));
-  });
+  await title.focus();
+  await expect(toolbar).toHaveCSS("position", "static");
+  await amount.focus();
+  await expectToolbarAt(toolbar, 550);
+  await page
+    .locator("#test-decimal-keyboard")
+    .evaluate((deck) => deck.remove());
+  await resizeVisualViewport(page, 844);
+  await expect(toolbar).toHaveCSS("position", "static");
   await dialog.getByLabel("Titre", { exact: true }).fill("Montant calculé");
   await dialog
     .getByRole("combobox", { name: "Catégorie", exact: true })
@@ -149,6 +199,7 @@ test("calendar creation applies precedence and rejects a zero result", async ({
     if (request.method() === "POST" && /\/v1\/events$/.test(request.url()))
       writes.push(request.postDataJSON());
   });
+  await mockVisualViewport(page);
   await page.goto("/calendrier");
   const form = await openCreation(
     page,
@@ -158,6 +209,9 @@ test("calendar creation applies precedence and rejects a zero result", async ({
   await form.getByLabel("Titre", { exact: true }).fill("Événement de test");
   const field = form.locator("input[name=amount]");
   await field.fill("12 − 12");
+  await resizeVisualViewport(page, 550);
+  const toolbar = form.getByRole("group", { name: "Opérateurs de calcul" });
+  await expectToolbarAt(toolbar, 550);
   await form.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(
     form.getByText("Le résultat doit être strictement positif.")
