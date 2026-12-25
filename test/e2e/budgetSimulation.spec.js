@@ -178,3 +178,49 @@ test("simulation updates the home actualized amount while the theoretical stays 
     "767,50"
   );
 });
+
+test("editing then confirming a potential shows both confirmations in order", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-10-18T10:00:00Z"));
+  await prepareSimulationPage(page, { seedPotential: true });
+  await page.goto("/calendrier");
+  // Keep the first toast open while exercising the second write.
+  await page.addStyleTag({
+    content:
+      ".Toastify__progress-bar { animation-play-state: paused !important }",
+  });
+  const panel = page.getByRole("region", { name: "Simulation", exact: true });
+  await panel
+    .getByRole("button", { name: "Modifier Voyage", exact: true })
+    .click();
+  await page.getByLabel(/^Montant/).fill("325");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  const toast = page.locator(".Toastify__toast");
+  await expect(toast).toHaveText(/Élément potentiel modifié/);
+  const confirm = panel.getByRole("button", {
+    name: "Confirmer Voyage",
+    exact: true,
+  });
+  await confirm.evaluate((button) =>
+    button.scrollIntoView({ block: "center" })
+  );
+  await confirm.click();
+  await page
+    .getByRole("button", { name: "Oui, confirmer", exact: true })
+    .click();
+  await expect(
+    page.getByText("Votre simulation est vide.", { exact: true })
+  ).toBeVisible();
+  await expect(toast.first()).toBeVisible();
+  await page.screenshot({
+    path: test.info().outputPath("simulation.png"),
+  });
+  await expect(toast).toHaveText(/Élément potentiel modifié/);
+  await page.getByRole("button", { name: "Fermer la notification" }).click();
+  await expect(toast).toHaveText(/Élément confirmé/);
+  await page.screenshot({
+    path: test.info().outputPath("simulation-confirmee.png"),
+  });
+});

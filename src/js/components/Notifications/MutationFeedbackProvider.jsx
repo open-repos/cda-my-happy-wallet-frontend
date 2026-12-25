@@ -29,6 +29,7 @@ export const MutationFeedbackProvider = ({ children }) => {
   const keyboard = useVisualKeyboard();
   const viewportStyle = useViewportBounds();
   const [queue, setQueue] = useState([]);
+  const [presented, setPresented] = useState(null);
   const [recoveries, setRecoveries] = useState([]);
   const [blocked, setBlocked] = useState(false);
   const sequence = useRef(0);
@@ -73,7 +74,7 @@ export const MutationFeedbackProvider = ({ children }) => {
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    if (blocked || keyboard || !queue.length) return undefined;
+    if (blocked || keyboard || presented || !queue.length) return undefined;
     // Let the caller close its popup/inline editor and restore focus first.
     const timer = setTimeout(() => {
       if (isBlocked()) {
@@ -85,21 +86,35 @@ export const MutationFeedbackProvider = ({ children }) => {
       const text = stale
         ? `${event.text} Les données n’ont pas pu être actualisées.`
         : event.text;
+      setPresented({ ...event, text });
       toast[stale ? "info" : "success"](text, {
         toastId: event.id,
-        role: "status",
-        autoClose: stale ? false : 5000,
+        role: "presentation",
+        autoClose: stale ? 8000 : 5000,
         closeOnClick: false,
+        onClose: () => {
+          // StrictMode also runs effect cleanups while the toast is mounted.
+          if (document.getElementById(event.id)) return;
+          setPresented((current) =>
+            current?.id === event.id ? null : current
+          );
+        },
       });
       setQueue((rows) => rows.filter((row) => row.id !== event.id));
     }, 0);
     return () => clearTimeout(timer);
-  }, [queue, blocked, keyboard]);
+  }, [queue, blocked, keyboard, presented]);
   return (
     <MutationFeedbackContext.Provider
       value={{ available: true, complete, clear, recoveries, retry, blocked }}
     >
       {children}
+      {createPortal(
+        <p className="live-message__region" role="status" aria-atomic="true">
+          {presented?.text ?? ""}
+        </p>,
+        document.body
+      )}
       {createPortal(
         <div
           className="mutation-notifications"
