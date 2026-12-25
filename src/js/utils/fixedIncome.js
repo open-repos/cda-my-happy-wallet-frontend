@@ -1,5 +1,5 @@
 import { envelopeMonth, validEffectiveMonth } from "./envelopes";
-import { parseHundredths } from "./decimalInput";
+import { parseAmountCents } from "./amountExpression";
 export const incomeInitialValues = (income) => ({
   titre: income?.titre ?? "",
   montant: String(income?.montant ?? ""),
@@ -8,10 +8,10 @@ export const incomeInitialValues = (income) => ({
 });
 export const validateIncome = (values) => {
   const errors = {};
-  const amount = parseHundredths(values.montant);
+  const amount = parseAmountCents(values.montant, { min: 100 });
   if (values.titre.trim().length < 2 || values.titre.trim().length > 50)
     errors.titre = "Saisissez un titre de 2 à 50 caractères.";
-  if (amount === null || amount < 100 || amount > 9999999999)
+  if (amount === null)
     errors.montant =
       "Saisissez un montant reçu supérieur ou égal à 1, avec au plus deux décimales, par exemple 1 850,50.";
   if (!["EUR", "USD"].includes(values.devise))
@@ -23,7 +23,7 @@ export const validateIncome = (values) => {
 };
 export const incomeBody = (values) => ({
   titre: values.titre.trim(),
-  montant: parseHundredths(values.montant) / 100,
+  montant: parseAmountCents(values.montant, { min: 100 }) / 100,
   devise: values.devise,
   ...(values.effectiveMonth ? { effectiveMonth: values.effectiveMonth } : {}),
 });

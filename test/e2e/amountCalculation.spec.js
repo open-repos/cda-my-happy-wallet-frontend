@@ -1,0 +1,167 @@
+import { expect, test } from "@playwright/test";
+import { prepareEnvelopePage } from "./envelopesFixture.mjs";
+import { prepareSimulationPage } from "./simulationFixture.mjs";
+
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+const openCreation = async (page, trigger, choice) => {
+  await page.getByRole("button", { name: trigger, exact: true }).click();
+  await page.getByRole("button", { name: choice }).click();
+  const dialog = page.getByRole("dialog", { name: "Création au budget" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+};
+
+test("operation amount keeps decimal input and sends only the resolved calculation", async ({
+  page,
+}) => {
+  const state = await prepareEnvelopePage(page);
+  await page.addInitScript(() => {
+    const viewport = Object.assign(new EventTarget(), {
+      width: 390,
+      height: 844,
+      offsetTop: 0,
+      offsetLeft: 0,
+      scale: 1,
+    });
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      value: viewport,
+    });
+  });
+  await page.goto("/home");
+  const dialog = await openCreation(
+    page,
+    "Ajouter une opération ou un événement",
+    /^Dépense Opération réelle/
+  );
+  const title = dialog.getByLabel("Titre", { exact: true });
+  await title.fill("Montant calculé");
+  const amount = dialog.locator("input[name=amount]");
+  await amount.fill("100");
+  await expect(amount).toHaveAttribute("inputmode", "decimal");
+
+  // Mobile browser emulation has no system keyboard. Reduce VisualViewport
+  // and draw a labelled, inert stand-in exclusively for the evidence captures.
+  await page.evaluate(() => {
+    window.visualViewport.height = 550;
+    window.visualViewport.dispatchEvent(new Event("resize"));
+    const keyboard = document.createElement("div");
+    keyboard.id = "test-decimal-keyboard";
+    keyboard.setAttribute("aria-hidden", "true");
+    keyboard.style.cssText =
+      "position:fixed;inset:auto 0 0;height:294px;z-index:9999;background:#d1d5dc;padding:8px;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;pointer-events:none;color:#20242c;font:24px system-ui";
+    const caption = document.createElement("span");
+    caption.style.cssText = "grid-column:1/-1;font:14px system-ui";
+    caption.textContent = "Pavé décimal simulé";
+    keyboard.append(caption);
+    for (const key of [
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7",
+      "8",
+      "9",
+      ",",
+      "0",
+      "⌫",
+    ]) {
+      const tile = document.createElement("span");
+      tile.style.cssText =
+        "border-radius:8px;background:#fff;display:grid;place-items:center";
+      tile.textContent = key;
+      keyboard.append(tile);
+    }
+    document.body.append(keyboard);
+  });
+  await amount.evaluate((input) => input.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: test.info().outputPath("saisie.png") });
+  const divide = dialog.getByRole("button", { name: "Diviser", exact: true });
+  await divide.tap({ timeout: 3000 });
+  await expect(amount).toBeFocused();
+  await expect(
+    dialog.getByRole("status").filter({ hasText: "Complétez le calcul." })
+  ).toBeVisible();
+  await page.keyboard.type("0");
+  await expect(
+    dialog.getByText("La division par zéro est impossible.")
+  ).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("3");
+  const result = dialog
+    .getByRole("status")
+    .filter({ hasText: /33,33.*arrondi/ });
+  await expect(result).toBeVisible();
+  await expect
+    .poll(async () => (await result.boundingBox()).y)
+    .toBeLessThan(550);
+  await page.screenshot({ path: test.info().outputPath("calcul.png") });
+  await page.evaluate(() => (document.documentElement.style.fontSize = "130%"));
+  const operators = dialog.getByRole("group", { name: "Opérateurs de calcul" });
+  for (const name of ["Additionner", "Soustraire", "Diviser"]) {
+    const box = await operators
+      .getByRole("button", { name, exact: true })
+      .boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(48);
+    expect(box.height).toBeGreaterThanOrEqual(48);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+
+  await page.evaluate(() => {
+    document.getElementById("test-decimal-keyboard").remove();
+    window.visualViewport.height = 844;
+    window.visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await dialog.getByLabel("Titre", { exact: true }).fill("Montant calculé");
+  await dialog
+    .getByRole("combobox", { name: "Catégorie", exact: true })
+    .click();
+  await dialog
+    .getByRole("option", { name: "Alimentation", exact: true })
+    .click();
+  await dialog
+    .getByRole("button", { name: "Enregistrer", exact: true })
+    .click();
+  await expect(dialog).toBeHidden();
+  expect(state.writes).toHaveLength(1);
+  expect(state.writes[0].body).toMatchObject({ amount: "33.33" });
+});
+
+test("calendar creation applies precedence and rejects a zero result", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-10-18T10:00:00Z"));
+  await prepareSimulationPage(page);
+  const writes = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST" && /\/v1\/events$/.test(request.url()))
+      writes.push(request.postDataJSON());
+  });
+  await page.goto("/calendrier");
+  const form = await openCreation(
+    page,
+    "Ajouter au calendrier",
+    /^Événement confirmé/
+  );
+  await form.getByLabel("Titre", { exact: true }).fill("Événement de test");
+  const field = form.locator("input[name=amount]");
+  await field.fill("12 − 12");
+  await form.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(
+    form.getByText("Le résultat doit être strictement positif.")
+  ).toBeVisible();
+  expect(writes).toHaveLength(0);
+  await field.fill("20 + 1 200 ÷ 12 − 4,20");
+  await expect(
+    form.getByRole("status").filter({ hasText: /115,80/ })
+  ).toBeVisible();
+  await form.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(form).toBeHidden();
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({ amount: "115.80" });
+});

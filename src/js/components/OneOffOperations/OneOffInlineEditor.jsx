@@ -1,8 +1,9 @@
+import { AmountInput } from "../Fields/AmountInput";
 import { CategorySelect } from "../Categories/CategorySelect";
 import React, { useRef, useState } from "react";
 import { useFormFocus } from "../../hooks/useFormFocus";
 import { validateOperation } from "../../utils/oneOffOperationForm";
-import { normalizeDecimal } from "../../utils/decimalInput";
+import { normalizeAmount } from "../../utils/amountExpression";
 import { useEnvelopeAssignment } from "../../hooks/useEnvelopeAssignment";
 import { EnvelopeAssignment } from "../Envelopes/EnvelopeAssignment";
 import {
@@ -117,7 +118,7 @@ export const OneOffInlineEditor = ({
     try {
       await onSave({
         title: values.title.trim(),
-        amount: normalizeDecimal(values.amount),
+        amount: normalizeAmount(values.amount, { min: 1 }),
         currency: values.currency,
         kind: values.kind,
         operationDate: values.operationDate,
@@ -160,7 +161,7 @@ export const OneOffInlineEditor = ({
           "amount",
           `Montant (${values.currency})`,
           (props) => (
-            <input {...props} inputMode="decimal" />
+            <AmountInput {...props} currency={values.currency} />
           ),
           "inline-cell--amount"
         )}

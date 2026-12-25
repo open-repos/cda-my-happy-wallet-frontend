@@ -1,4 +1,4 @@
-import { isPositiveAmount } from "./decimalInput";
+import { parseAmountCents } from "./amountExpression";
 
 const isCalendarDate = (value) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -17,7 +17,7 @@ export const validateOperation = (operation, categoryIds) => {
   const title = operation.title.trim();
   if (title.length < 2 || title.length > 50)
     errors.title = "Le titre doit contenir entre 2 et 50 caractères.";
-  if (!isPositiveAmount(operation.amount))
+  if (parseAmountCents(operation.amount, { min: 1 }) === null)
     errors.amount =
       "Saisissez un montant positif avec deux décimales maximum, par exemple 12,50.";
   if (!isCalendarDate(operation.operationDate))

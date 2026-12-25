@@ -1,0 +1,141 @@
+import React, { useId, useLayoutEffect, useRef } from "react";
+import { evaluateAmount } from "../../utils/amountExpression";
+import "../../../css/AmountInput.css";
+
+const operators = [
+  ["+", "Additionner"],
+  ["−", "Soustraire"],
+  ["÷", "Diviser"],
+];
+
+export const AmountInput = ({
+  id,
+  label,
+  value,
+  onChange,
+  currency = "EUR",
+  showCurrency = false,
+  min = 1,
+  max,
+  error,
+  ...props
+}) => {
+  const generated = useId();
+  const fieldId = id ?? generated;
+  const feedbackId = `${fieldId}-calculation`;
+  const errorId = `${fieldId}-error`;
+  const input = useRef(null);
+  const caret = useRef(null);
+  const calculation = evaluateAmount(value, { min, max });
+  const fallbackError = calculation.error ? "" : error;
+  const currencyCode = currency?.trim().toUpperCase();
+  const validCurrency = /^[A-Z]{3}$/.test(currencyCode);
+  const formatted =
+    calculation.expression && calculation.cents !== null
+      ? new Intl.NumberFormat("fr-FR", {
+          ...(validCurrency
+            ? { style: "currency", currency: currencyCode }
+            : {}),
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        }).format(calculation.cents / 100)
+      : "";
+  const feedback =
+    calculation.error ||
+    (formatted
+      ? calculation.rounded
+        ? `≈ ${formatted} (arrondi)`
+        : `= ${formatted}`
+      : "");
+
+  useLayoutEffect(() => {
+    if (caret.current === null) return;
+    input.current.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [value]);
+
+  const insert = (operator) => {
+    const field = input.current;
+    const start = field.selectionStart;
+    const end = field.selectionEnd;
+    const next = `${field.value.slice(0, start)}${operator}${field.value.slice(
+      end
+    )}`;
+    field.focus({ preventScroll: true });
+    const selection = start + operator.length;
+    if (next === field.value) {
+      field.setSelectionRange(selection, selection);
+      return;
+    }
+    caret.current = selection;
+    onChange({ target: { name: field.name, value: next } });
+  };
+
+  return (
+    <span className="amount-input">
+      {label && <label htmlFor={fieldId}>{label}</label>}
+      <span className="amount-input__row">
+        <input
+          {...props}
+          id={fieldId}
+          ref={input}
+          type="text"
+          inputMode="decimal"
+          value={value}
+          onChange={onChange}
+          aria-invalid={Boolean(
+            calculation.error || fallbackError || props["aria-invalid"]
+          )}
+          aria-describedby={
+            [
+              props["aria-describedby"],
+              feedback && feedbackId,
+              fallbackError && errorId,
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined
+          }
+        />
+        {showCurrency && <span aria-hidden="true">{currency}</span>}
+      </span>
+      {!props.readOnly && (
+        <span
+          className="amount-input__operators"
+          role="group"
+          aria-label="Opérateurs de calcul"
+        >
+          {operators.map(([operator, action]) => (
+            <button
+              type="button"
+              key={operator}
+              aria-label={action}
+              disabled={props.disabled}
+              onPointerDown={(event) => {
+                if (document.activeElement === input.current)
+                  event.preventDefault();
+              }}
+              onClick={() => insert(operator)}
+            >
+              {operator}
+            </button>
+          ))}
+        </span>
+      )}
+      <span
+        id={feedbackId}
+        role="status"
+        aria-atomic="true"
+        className={
+          calculation.error ? "amount-input__error" : "amount-input__result"
+        }
+      >
+        {feedback}
+      </span>
+      {fallbackError && (
+        <span className="amount-input__error" id={errorId}>
+          {fallbackError}
+        </span>
+      )}
+    </span>
+  );
+};

@@ -1,6 +1,7 @@
+import { AmountInput } from "../Fields/AmountInput";
 import { ActionButton } from "../Actions/ActionButton";
 import React, { useMemo, useState } from "react";
-import { hundredthsToDecimal, parseHundredths } from "../../utils/decimalInput";
+import { normalizeAmount } from "../../utils/amountExpression";
 import { useSavingsTrajectory } from "../../hooks/useSavingsTrajectory";
 import { LiveMessage } from "../LiveMessage";
 import { EChart } from "../charts/EChart";
@@ -32,12 +33,7 @@ const INPUTS = [
     "Somme laissée de côté chaque mois, non affectée aux objectifs ; ce n’est pas un seuil permanent.",
   ],
 ];
-export const normalizedAssumption = (value) => {
-  const hundredths = parseHundredths(value);
-  return hundredths !== null && hundredths <= 9999999999
-    ? hundredthsToDecimal(hundredths)
-    : null;
-};
+export const normalizedAssumption = (value) => normalizeAmount(value);
 const reachText = (projection) => {
   if (projection.reachReason === "REACHED") return "Objectif déjà atteint";
   if (projection.estimatedReachMonth)
@@ -95,14 +91,13 @@ export const SavingsTrajectorySimulation = ({ goal, onRefresh }) => {
       </p>
       <form onSubmit={apply} className="savings-simulation__form">
         {INPUTS.map(([key, label, help]) => (
-          <label key={key} htmlFor={`saving-${goal.id}-${key}`}>
-            {label} ({goal.currency})
-            <input
+          <div key={key}>
+            <AmountInput
+              label={`${label} (${goal.currency})`}
               id={`saving-${goal.id}-${key}`}
-              type="text"
-              inputMode="decimal"
+              currency={goal.currency}
+              min={0}
               required
-              maxLength={13}
               value={draft[key]}
               aria-describedby={`saving-${goal.id}-${key}-help`}
               onChange={(event) =>
@@ -118,7 +113,7 @@ export const SavingsTrajectorySimulation = ({ goal, onRefresh }) => {
             >
               {help}
             </span>
-          </label>
+          </div>
         ))}
         <label htmlFor={`saving-${goal.id}-window`}>
           Période, mois courant inclus

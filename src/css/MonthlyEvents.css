@@ -255,6 +255,7 @@
   gap: var(--ds-primitive-space-5);
 }
 .monthly-event-form > label,
+.monthly-event-form > .amount-input,
 .monthly-event-form fieldset {
   display: flex;
   min-width: 0;

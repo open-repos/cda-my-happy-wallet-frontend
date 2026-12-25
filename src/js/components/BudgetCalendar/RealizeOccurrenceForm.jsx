@@ -1,9 +1,13 @@
+import { AmountInput } from "../Fields/AmountInput";
 import { ActionButton } from "../Actions/ActionButton";
 import { CategorySelect } from "../Categories/CategorySelect";
 import { useFormFocus } from "../../hooks/useFormFocus";
 import React, { useEffect, useRef, useState } from "react";
 import { formatMoney, longDate } from "./budgetFormat";
-import { isPositiveAmount, normalizeDecimal } from "../../utils/decimalInput";
+import {
+  normalizeAmount,
+  parseAmountCents,
+} from "../../utils/amountExpression";
 
 /**
  * Convertit une occurrence en opération réelle. Le sens reste celui de
@@ -42,7 +46,7 @@ export const RealizeOccurrenceForm = ({
     const title = values.title.trim();
     if (title.length < 2 || title.length > 50)
       nextErrors.title = "Le titre doit contenir entre 2 et 50 caractères.";
-    if (!isPositiveAmount(values.amount))
+    if (parseAmountCents(values.amount, { min: 1 }) === null)
       nextErrors.amount =
         "Saisissez un montant positif avec deux décimales maximum, par exemple 12,50.";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(values.operationDate))
@@ -54,7 +58,7 @@ export const RealizeOccurrenceForm = ({
     await onSave({
       categoryId: Number(values.categoryId),
       title,
-      amount: normalizeDecimal(values.amount),
+      amount: normalizeAmount(values.amount, { min: 1 }),
       operationDate: values.operationDate,
     });
   };
@@ -94,13 +98,15 @@ export const RealizeOccurrenceForm = ({
           <input ref={titleRef} {...field("title")} maxLength={50} />
           {errors.title && <span id="realize-title-error">{errors.title}</span>}
         </label>
-        <label>
-          Montant ({occurrence.currency})
-          <input {...field("amount")} inputMode="decimal" />
-          {errors.amount && (
-            <span id="realize-amount-error">{errors.amount}</span>
-          )}
-        </label>
+        <AmountInput
+          label={`Montant (${occurrence.currency})`}
+          name="amount"
+          value={values.amount}
+          onChange={update}
+          disabled={isSaving}
+          currency={occurrence.currency}
+          error={errors.amount}
+        />
         <label>
           Date de l’opération
           <input type="date" {...field("operationDate")} />
