@@ -379,6 +379,9 @@
     grid-template-rows: 2.75rem 1rem;
     gap: 0;
   }
+  .inline-cell:has(.amount-input) {
+    grid-template-rows: auto 1rem;
+  }
   .inline-cell__label {
     position: absolute;
     width: 1px;
@@ -566,4 +569,12 @@
 .compact-money-list__empty {
   margin: 1rem 0;
   color: var(--ds-color-text-secondary);
+}
+
+@media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
+  /* Desktop table editing keeps the original tab order. Operators can be
+     typed directly here; touch layouts include the buttons. */
+  .inline-cell .amount-input__operators {
+    display: none;
+  }
 }
