@@ -58,7 +58,8 @@
     z-index: var(--ds-z-index-overlay);
     transform: translateY(-100%);
     block-size: var(--amount-toolbar-height);
-    padding: var(--ds-primitive-space-1);
+    gap: min(var(--ds-primitive-space-2), 6px);
+    padding: min(var(--ds-primitive-space-1), 4px);
     flex-wrap: nowrap;
     border-radius: var(--ds-radius-control);
     background: var(--ds-color-background-elevated);

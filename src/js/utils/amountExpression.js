@@ -2,14 +2,15 @@ import { hundredthsToDecimal, parseHundredths } from "./decimalInput";
 
 export const MAX_AMOUNT_CENTS = 9_999_999_999;
 const MAX_EXPRESSION_LENGTH = 160;
+const OPERATORS = /([+−×÷*/-])/;
 
-/** Evaluate each division in cents, rounding a half cent upwards. */
+/** Evaluate products and divisions in cents, rounding a half cent upwards. */
 export const evaluateAmount = (
   value,
   { min = 0, max = MAX_AMOUNT_CENTS } = {}
 ) => {
   const text = String(value).trim();
-  const expression = /[+−÷/-]/.test(text.slice(1)) || /^[+÷/]/.test(text);
+  const expression = OPERATORS.test(text.slice(1)) || /^[+×÷*/]/.test(text);
   let rounded = false;
   const fail = (error) => ({ cents: null, expression, error, rounded: false });
   if (!expression) {
@@ -24,13 +25,13 @@ export const evaluateAmount = (
 
   if (text.length > MAX_EXPRESSION_LENGTH)
     return fail("Ce calcul est trop long.");
-  const parts = text.split(/([+\-−/÷])/);
+  const parts = text.split(OPERATORS);
   const operands = parts.filter((_, index) => index % 2 === 0);
   if (!operands.at(-1)?.trim()) return fail("Complétez le calcul.");
   const cents = operands.map((part) => parseHundredths(part));
   if (cents.some((part) => part === null))
     return fail(
-      "Saisissez des nombres avec deux décimales au maximum, séparés par +, − ou ÷."
+      "Saisissez des nombres avec deux décimales au maximum, séparés par +, −, × ou ÷."
     );
 
   let total = 0n;
@@ -39,11 +40,15 @@ export const evaluateAmount = (
   for (let index = 1; index < cents.length; index += 1) {
     const operator = parts[index * 2 - 1];
     const operand = BigInt(cents[index]);
-    if (operator === "/" || operator === "÷") {
-      if (operand === 0n) return fail("La division par zéro est impossible.");
-      const dividend = term * 100n;
-      const remainder = dividend % operand;
-      term = dividend / operand + (remainder * 2n >= operand ? 1n : 0n);
+    const multiply = operator === "*" || operator === "×";
+    const divide = operator === "/" || operator === "÷";
+    if (multiply || divide) {
+      if (divide && operand === 0n)
+        return fail("La division par zéro est impossible.");
+      const dividend = term * (multiply ? operand : 100n);
+      const divisor = multiply ? 100n : operand;
+      const remainder = dividend % divisor;
+      term = dividend / divisor + (remainder * 2n >= divisor ? 1n : 0n);
       rounded ||= remainder !== 0n;
     } else {
       total += subtract ? -term : term;

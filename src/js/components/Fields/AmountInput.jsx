@@ -7,12 +7,15 @@ import React, {
 } from "react";
 import { useVisualViewport } from "../../hooks/useViewportBounds";
 import { evaluateAmount } from "../../utils/amountExpression";
+import { hundredthsToDecimal } from "../../utils/decimalInput";
 import "../../../css/AmountInput.css";
 
 const operators = [
   ["+", "Additionner"],
   ["−", "Soustraire"],
+  ["×", "Multiplier"],
   ["÷", "Diviser"],
+  ["=", "Appliquer le résultat"],
 ];
 
 export const AmountInput = ({
@@ -34,16 +37,20 @@ export const AmountInput = ({
   const input = useRef(null);
   const control = useRef(null);
   const [engaged, setEngaged] = useState(false);
+  const [applied, setApplied] = useState(null);
   const viewport = useVisualViewport(engaged);
   const docked =
     engaged && viewport.keyboard && !props.readOnly && !props.disabled;
   const caret = useRef(null);
   const calculation = evaluateAmount(value, { min, max });
+  const hasResult = calculation.expression && calculation.cents !== null;
+  const canApply = hasResult && !props.disabled && !props.readOnly;
+  const appliedResult = applied?.value === value ? applied : null;
   const fallbackError = calculation.error ? "" : error;
   const currencyCode = currency?.trim().toUpperCase();
   const validCurrency = /^[A-Z]{3}$/.test(currencyCode);
   const formatted =
-    calculation.expression && calculation.cents !== null
+    (hasResult || appliedResult) && calculation.cents !== null
       ? new Intl.NumberFormat("fr-FR", {
           ...(validCurrency
             ? { style: "currency", currency: currencyCode }
@@ -54,11 +61,12 @@ export const AmountInput = ({
       : "";
   const feedback =
     calculation.error ||
-    (formatted
+    (hasResult
       ? calculation.rounded
         ? `≈ ${formatted} (arrondi)`
         : `= ${formatted}`
       : "");
+  const appliedAnnouncement = appliedResult ? `Résultat ${formatted}.` : "";
 
   useEffect(() => {
     if (
@@ -103,6 +111,17 @@ export const AmountInput = ({
       return;
     }
     caret.current = selection;
+    setApplied(null);
+    onChange({ target: { name: field.name, value: next } });
+  };
+
+  const apply = () => {
+    if (!canApply) return;
+    const field = input.current;
+    const next = hundredthsToDecimal(calculation.cents).replace(".", ",");
+    field.focus({ preventScroll: true });
+    caret.current = next.length;
+    setApplied({ value: next, rounded: calculation.rounded });
     onChange({ target: { name: field.name, value: next } });
   };
 
@@ -129,14 +148,28 @@ export const AmountInput = ({
           type="text"
           inputMode="decimal"
           value={value}
-          onChange={onChange}
+          onChange={(event) => {
+            setApplied(null);
+            onChange(event);
+          }}
+          onKeyDown={(event) => {
+            props.onKeyDown?.(event);
+            if (
+              event.defaultPrevented ||
+              event.nativeEvent.isComposing ||
+              event.key !== "="
+            )
+              return;
+            event.preventDefault();
+            apply();
+          }}
           aria-invalid={Boolean(
             calculation.error || fallbackError || props["aria-invalid"]
           )}
           aria-describedby={
             [
               props["aria-describedby"],
-              feedback && feedbackId,
+              (feedback || appliedResult?.rounded) && feedbackId,
               fallbackError && errorId,
             ]
               .filter(Boolean)
@@ -167,14 +200,14 @@ export const AmountInput = ({
               type="button"
               key={operator}
               aria-label={action}
-              disabled={props.disabled}
+              disabled={props.disabled || (operator === "=" && !canApply)}
               // Keep focus on the input without cancelling the click that
               // WebKit synthesizes from a touch.
               onMouseDown={(event) => {
                 if (document.activeElement === input.current)
                   event.preventDefault();
               }}
-              onClick={() => insert(operator)}
+              onClick={operator === "=" ? apply : () => insert(operator)}
             >
               {operator}
             </button>
@@ -186,10 +219,21 @@ export const AmountInput = ({
         role="status"
         aria-atomic="true"
         className={
-          calculation.error ? "amount-input__error" : "amount-input__result"
+          appliedResult && !appliedResult.rounded
+            ? "sr-only"
+            : calculation.error
+            ? "amount-input__error"
+            : "amount-input__result"
         }
       >
-        {feedback}
+        {appliedResult?.rounded ? (
+          <>
+            <span className="sr-only">{appliedAnnouncement}</span>
+            Arrondi au centime.
+          </>
+        ) : (
+          feedback || appliedAnnouncement
+        )}
       </span>
       {fallbackError && (
         <span className="amount-input__error" id={errorId}>

@@ -8,6 +8,12 @@ import {
 describe("amount calculations", () => {
   it.each([
     ["12,50 + 30 − 4,20", 3830, false],
+    ["2 + 3 × 4", 1400, false],
+    ["2 + 4*3", 1400, false],
+    ["20 ÷ 4 × 3", 1500, false],
+    ["3 × 1,25", 375, false],
+    ["0,01 × 0,50", 1, true],
+    ["12,50 × 0", 0, false],
     ["1 200 ÷ 12", 10000, false],
     ["100 / 3", 3333, true],
     ["0,01 / 2", 1, true],
@@ -29,7 +35,9 @@ describe("amount calculations", () => {
     ["10 ÷ 0", /zéro/],
     ["12 + ", /Complétez/],
     ["2 + 5.555", /décimales/],
-    ["2 + 4*3", /nombres/],
+    ["2 + 4^3", /nombres/],
+    ["5 ×", /Complétez/],
+    ["99 999 999 × 2", /dépasse/],
     ["5 − 10", /positif/],
     ["99 999 999,99 + 0,01", /dépasse/],
   ])("refuses %s", (value, error) => {

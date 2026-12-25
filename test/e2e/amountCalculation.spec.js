@@ -123,6 +123,8 @@ test("operation amount keeps decimal input and sends only the resolved calculati
   );
   await page.screenshot({ path: test.info().outputPath("saisie.png") });
   const divide = dialog.getByRole("button", { name: "Diviser", exact: true });
+  const apply = toolbar.getByRole("button", { name: "Appliquer le résultat" });
+  await expect(apply).toBeDisabled();
   await amount.evaluate((input) => {
     input.addEventListener("blur", () => (input.dataset.blurred = "true"), {
       once: true,
@@ -130,6 +132,7 @@ test("operation amount keeps decimal input and sends only the resolved calculati
   });
   await divide.tap({ timeout: 3000 });
   await expect(amount).toHaveValue("100÷");
+  await expect(apply).toBeDisabled();
   await expect(amount).toBeFocused();
   await expect(amount).not.toHaveAttribute("data-blurred", "true");
   await expect(
@@ -139,6 +142,7 @@ test("operation amount keeps decimal input and sends only the resolved calculati
   await expect(
     dialog.getByText("La division par zéro est impossible.")
   ).toBeVisible();
+  await expect(apply).toBeDisabled();
   expect(state.writes).toHaveLength(0);
   await page.keyboard.press("Backspace");
   await page.keyboard.type("3");
@@ -152,18 +156,57 @@ test("operation amount keeps decimal input and sends only the resolved calculati
       return box.y + box.height <= (await toolbar.boundingBox()).y;
     })
     .toBe(true);
+  await apply.tap();
+  await expect(amount).toHaveValue("33,33");
+  await expect(amount).toBeFocused();
+  await expect(amount).not.toHaveAttribute("data-blurred", "true");
+  await expect(apply).toBeDisabled();
+  await expect(
+    dialog.getByRole("status").filter({ hasText: /Arrondi au centime\./ })
+  ).toBeVisible();
+  expect(state.writes).toHaveLength(0);
+
+  await amount.fill("2");
+  await toolbar.getByRole("button", { name: "Additionner" }).tap();
+  await page.keyboard.type("3");
+  await toolbar.getByRole("button", { name: "Multiplier" }).tap();
+  await page.keyboard.type("4");
+  await expect(amount).toHaveValue("2+3×4");
+  await expect(
+    dialog.getByRole("status").filter({ hasText: /14,00/ })
+  ).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("formule.png") });
+  await apply.tap();
+  await expect(amount).toHaveValue("14,00");
+  await expect(
+    dialog.getByRole("status").filter({ hasText: /Résultat 14,00/ })
+  ).toHaveCount(1);
+  await expect(amount).toBeFocused();
+  await expect(amount).not.toHaveAttribute("data-blurred", "true");
+  await expect(apply).toBeDisabled();
+  expect(state.writes).toHaveLength(0);
   await page.screenshot({ path: test.info().outputPath("calcul.png") });
+
+  await page.setViewportSize({ width: 320, height: 844 });
   await page.evaluate(() => (document.documentElement.style.fontSize = "130%"));
   await expectToolbarAt(toolbar, 550);
-  for (const name of ["Additionner", "Soustraire", "Diviser"]) {
+  for (const name of [
+    "Additionner",
+    "Soustraire",
+    "Multiplier",
+    "Diviser",
+    "Appliquer le résultat",
+  ]) {
     const box = await toolbar
       .getByRole("button", { name, exact: true })
       .boundingBox();
     expect(box.width).toBeGreaterThanOrEqual(48);
     expect(box.height).toBeGreaterThanOrEqual(48);
-    expect(box.x + box.width).toBeLessThanOrEqual(390);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
   }
   await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+  await page.setViewportSize({ width: 390, height: 844 });
 
   await title.focus();
   await expect(toolbar).toHaveCSS("position", "static");
@@ -186,7 +229,7 @@ test("operation amount keeps decimal input and sends only the resolved calculati
     .click();
   await expect(dialog).toBeHidden();
   expect(state.writes).toHaveLength(1);
-  expect(state.writes[0].body).toMatchObject({ amount: "33.33" });
+  expect(state.writes[0].body).toMatchObject({ amount: "14.00" });
 });
 
 test("calendar creation applies precedence and rejects a zero result", async ({
@@ -216,6 +259,10 @@ test("calendar creation applies precedence and rejects a zero result", async ({
   await expect(
     form.getByText("Le résultat doit être strictement positif.")
   ).toBeVisible();
+  expect(writes).toHaveLength(0);
+  await field.fill("2+3");
+  await field.press("=");
+  await expect(field).toHaveValue("5,00");
   expect(writes).toHaveLength(0);
   await field.fill("20 + 1 200 ÷ 12 − 4,20");
   await expect(
