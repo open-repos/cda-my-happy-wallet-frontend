@@ -1,3 +1,4 @@
+import { AmountInput } from "../Fields/AmountInput";
 import { FormActions } from "../Actions/FormActions";
 import { ActionButton } from "../Actions/ActionButton";
 import { FixedCategorySelect } from "./FixedCategorySelect";
@@ -138,9 +139,17 @@ export const FixedChargeForm = ({
               error={errors.categoryId || categoryError}
             />
           )}
-          {field("montant", "Montant total par échéance", {
-            inputMode: "decimal",
-          })}
+          <div className="fixed-charge-field">
+            <AmountInput
+              id="charge-montant"
+              label="Montant total par échéance"
+              name="montant"
+              value={values.montant}
+              onChange={change}
+              currency={values.devise}
+              error={errors.montant}
+            />
+          </div>
           <div className="fixed-charge-field">
             <label htmlFor="charge-devise">Devise de la charge</label>
             <select

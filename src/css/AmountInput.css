@@ -1,0 +1,83 @@
+.amount-input {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--ds-primitive-space-1);
+  text-align: start;
+}
+.amount-input__row,
+.amount-input__operators {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-primitive-space-2);
+  min-inline-size: 0;
+}
+.amount-input__row input {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+.amount-input__operators {
+  flex-wrap: wrap;
+}
+.amount-input__operators button {
+  min-inline-size: 48px;
+  min-block-size: 48px;
+  font: inherit;
+  font-weight: var(--ds-primitive-font-weight-semibold);
+  border: var(--ds-border-width-default) solid var(--ds-color-border-subtle);
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-color-background-surface);
+  color: var(--ds-color-text-primary);
+}
+.amount-input__operators button:disabled {
+  opacity: 0.6;
+}
+.amount-input__error,
+.amount-input__result {
+  overflow-wrap: anywhere;
+}
+.amount-input__error {
+  color: var(--ds-color-status-error-text);
+}
+.amount-input__result {
+  font-weight: var(--ds-primitive-font-weight-semibold);
+}
+.amount-input__result:empty {
+  margin-block-start: calc(-1 * var(--ds-primitive-space-1));
+}
+
+@media (max-width: 767px),
+  (max-width: 1199px) and (max-height: 600px) and (pointer: coarse) {
+  :root {
+    --amount-toolbar-height: max(56px, 3.75rem);
+  }
+  .amount-input__operators--docked {
+    position: fixed;
+    inset-block-start: var(--amount-keyboard-edge);
+    inset-inline: max(0.75rem, env(safe-area-inset-left, 0px))
+      max(0.75rem, env(safe-area-inset-right, 0px));
+    z-index: var(--ds-z-index-overlay);
+    transform: translateY(-100%);
+    block-size: var(--amount-toolbar-height);
+    gap: min(var(--ds-primitive-space-2), 6px);
+    padding: min(var(--ds-primitive-space-1), 4px);
+    flex-wrap: nowrap;
+    border-radius: var(--ds-radius-control);
+    background: var(--ds-color-background-elevated);
+    box-shadow: var(--ds-shadow-overlay);
+  }
+  .amount-input__operators--docked button {
+    flex: 1 1 0;
+    font-size: var(--ds-primitive-font-size-lg);
+  }
+  .form-dialog:has(.amount-input__operators--docked) {
+    padding-block-end: calc(
+      var(--amount-toolbar-height) + var(--ds-primitive-space-1)
+    );
+  }
+  .form-dialog:has(.amount-input__operators--docked) .form-dialog__surface {
+    max-block-size: 100%;
+  }
+  .quick-add-root:has(.amount-input__operators--docked) .protected-layout {
+    scroll-padding-block-end: var(--amount-toolbar-height);
+  }
+}

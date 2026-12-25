@@ -1,3 +1,4 @@
+import { AmountInput } from "../Fields/AmountInput";
 import React, { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../Actions/Button";
@@ -121,17 +122,17 @@ export const DecisionForm = ({
           {hint && <span className="month-end-field__hint">{hint}</span>}
         </label>
         <div className="month-end-money">
-          <input
+          <AmountInput
             id={`${ids}-${key}`}
-            inputMode="decimal"
+            min={0}
             autoComplete="off"
             value={value ?? ""}
             disabled={busy}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${ids}-${key}-error` : undefined}
             onChange={(event) => setAmount(key, event.target.value)}
+            showCurrency
           />
-          <span aria-hidden="true">€</span>
         </div>
         {error && (
           <p className="month-end-field__error" id={`${ids}-${key}-error`}>

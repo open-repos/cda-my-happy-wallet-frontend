@@ -1,20 +1,19 @@
+import { AmountInput } from "../Fields/AmountInput";
 import { FormActions } from "../Actions/FormActions";
 import { DeleteConfirmation } from "../Actions/DeleteConfirmation";
 import { ActionButton } from "../Actions/ActionButton";
 import { useFormFocus } from "../../hooks/useFormFocus";
 import React, { useEffect, useRef, useState } from "react";
-import { normalizeDecimal, parseHundredths } from "../../utils/decimalInput";
+import {
+  normalizeAmount,
+  parseAmountCents,
+} from "../../utils/amountExpression";
 const emptyGoal = {
   title: "",
   targetAmount: "",
   savedAmount: "0",
   monthlyContribution: "0",
   targetDate: "",
-};
-/** Centièmes d'un montant d'au plus 8 chiffres et deux décimales, ou `null`. */
-const amount = (value) => {
-  const hundredths = parseHundredths(value);
-  return hundredths !== null && hundredths <= 9999999999 ? hundredths : null;
 };
 const isDate = (value) => {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -30,7 +29,7 @@ const isDate = (value) => {
 /** Règles du contrat backend `docs/financial-goals.md`. */
 export const validateGoal = (input) => {
   const goal = input;
-  const target = amount(goal.targetAmount);
+  const target = parseAmountCents(goal.targetAmount);
   const errors = {};
   const title = goal.title.trim();
   if (title.length < 2 || title.length > 50)
@@ -38,10 +37,10 @@ export const validateGoal = (input) => {
   if (target === null || target <= 0)
     errors.targetAmount =
       "Saisissez un montant cible positif, par exemple 1200 ou 1200,50.";
-  if (amount(goal.savedAmount) === null)
+  if (parseAmountCents(goal.savedAmount) === null)
     errors.savedAmount =
       "Saisissez un montant positif ou nul, par exemple 0 ou 150,50.";
-  if (amount(goal.monthlyContribution) === null)
+  if (parseAmountCents(goal.monthlyContribution) === null)
     errors.monthlyContribution =
       "Saisissez un versement positif ou nul, par exemple 0 ou 75,50.";
   if (goal.targetDate && !isDate(goal.targetDate))
@@ -109,11 +108,11 @@ export const FinancialGoalForm = ({
     if (Object.keys(nextErrors).length) return;
     await onSave({
       title: values.title.trim(),
-      targetAmount: normalizeDecimal(values.targetAmount),
+      targetAmount: normalizeAmount(values.targetAmount),
       savedAmount: goal?.savingsAccountId
         ? goal.savedAmount
-        : normalizeDecimal(values.savedAmount),
-      monthlyContribution: normalizeDecimal(values.monthlyContribution),
+        : normalizeAmount(values.savedAmount),
+      monthlyContribution: normalizeAmount(values.monthlyContribution),
       currency: goal?.currency ?? "EUR",
       targetDate: values.targetDate || null,
     });
@@ -156,37 +155,26 @@ export const FinancialGoalForm = ({
           {errors.title && <span id="goal-title-error">{errors.title}</span>}
         </label>
         {fields.map(({ name, label }) => (
-          <label key={name} htmlFor={`goal-${name}`}>
-            {label}
-            <span className="monthly-event-form__amount">
-              <input
-                id={`goal-${name}`}
-                name={name}
-                inputMode="decimal"
-                value={values[name]}
-                onChange={update}
-                placeholder="0.00"
-                {...field(name)}
-                readOnly={
-                  name === "savedAmount" && Boolean(goal?.savingsAccountId)
-                }
-                aria-describedby={
-                  [
-                    field(name)["aria-describedby"],
-                    name === "savedAmount" && goal?.savingsAccountId
-                      ? "goal-linked-balance"
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" ") || undefined
-                }
-              />
-              <span>{goal?.currency ?? "EUR"}</span>
-            </span>
-            {errors[name] && (
-              <span id={`goal-${name}-error`}>{errors[name]}</span>
-            )}
-          </label>
+          <AmountInput
+            key={name}
+            id={`goal-${name}`}
+            label={label}
+            name={name}
+            value={values[name]}
+            onChange={update}
+            currency={goal?.currency ?? "EUR"}
+            showCurrency
+            min={name === "targetAmount" ? 1 : 0}
+            error={errors[name]}
+            disabled={isSaving}
+            placeholder="0.00"
+            readOnly={name === "savedAmount" && Boolean(goal?.savingsAccountId)}
+            aria-describedby={
+              name === "savedAmount" && goal?.savingsAccountId
+                ? "goal-linked-balance"
+                : undefined
+            }
+          />
         ))}
         {goal?.savingsAccountId && (
           <p id="goal-linked-balance">

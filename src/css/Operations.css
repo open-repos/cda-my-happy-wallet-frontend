@@ -319,6 +319,7 @@
 }
 
 .one-off-form > label,
+.one-off-form > .amount-input,
 .one-off-form fieldset {
   display: flex;
   min-width: 0;

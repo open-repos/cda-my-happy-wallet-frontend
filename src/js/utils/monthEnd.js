@@ -1,4 +1,4 @@
-import { parseHundredths } from "./decimalInput";
+import { parseAmountCents } from "./amountExpression";
 import { savingsMoney } from "../components/Savings/savingsFormat";
 
 /**
@@ -86,8 +86,7 @@ export const draftFromDecision = (decision) => ({
 const INVALID_AMOUNT = "Saisissez un montant positif, par exemple 50,00.";
 const readAmount = (raw) => {
   if (raw === undefined || String(raw).trim() === "") return 0;
-  const value = parseHundredths(raw);
-  return value === null || value > 9999999999 ? null : value;
+  return parseAmountCents(raw);
 };
 
 /**

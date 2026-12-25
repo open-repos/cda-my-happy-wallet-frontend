@@ -1,10 +1,11 @@
+import { AmountInput } from "../Fields/AmountInput";
 import { FormHeader } from "../Forms/FormHeader";
 import { FormActions } from "../Actions/FormActions";
 import { DeleteConfirmation } from "../Actions/DeleteConfirmation";
 import { ActionButton } from "../Actions/ActionButton";
 import { CategorySelect } from "../Categories/CategorySelect";
 import { validateOperation } from "../../utils/oneOffOperationForm";
-import { normalizeDecimal } from "../../utils/decimalInput";
+import { normalizeAmount } from "../../utils/amountExpression";
 import { useFormFocus } from "../../hooks/useFormFocus";
 import { useEnvelopeAssignment } from "../../hooks/useEnvelopeAssignment";
 import { EnvelopeAssignment } from "../Envelopes/EnvelopeAssignment";
@@ -90,7 +91,7 @@ export const OneOffOperationForm = ({
     try {
       await onSave({
         title: values.title.trim(),
-        amount: normalizeDecimal(values.amount),
+        amount: normalizeAmount(values.amount, { min: 1 }),
         currency: values.currency,
         kind: values.kind,
         operationDate: values.operationDate,
@@ -124,22 +125,17 @@ export const OneOffOperationForm = ({
           />
           {errors.title && <span id="title-error">{errors.title}</span>}
         </label>
-        <label>
-          Montant
-          <span className="one-off-form__amount">
-            <input
-              name="amount"
-              inputMode="decimal"
-              value={values.amount}
-              onChange={update}
-              placeholder="0.00"
-              aria-invalid={Boolean(errors.amount)}
-              aria-describedby={describedBy("amount")}
-            />
-            <span aria-hidden="true">{values.currency}</span>
-          </span>
-          {errors.amount && <span id="amount-error">{errors.amount}</span>}
-        </label>
+        <AmountInput
+          label="Montant"
+          name="amount"
+          value={values.amount}
+          onChange={update}
+          disabled={isSaving}
+          currency={values.currency}
+          showCurrency
+          placeholder="0.00"
+          error={errors.amount}
+        />
         <label>
           Devise
           <select
