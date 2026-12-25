@@ -289,7 +289,10 @@ for (const [path, triggerName, choice, submit] of [
       .toBeHidden({ timeout: 1000 });
     await page.evaluate(() => window.setKeyboardViewport(844));
     await expect(trigger).toBeFocused();
-    expect(await layout.evaluate((el) => el.clientHeight)).toBe(initialHeight);
+    // A successful write can briefly reserve a separate notification strip.
+    await expect
+      .poll(() => layout.evaluate((el) => el.clientHeight), { timeout: 10_000 })
+      .toBe(initialHeight);
     if (!submit) {
       expect(await layout.evaluate((el) => el.scrollTop)).toBe(scrollBefore);
     }
