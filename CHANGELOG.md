@@ -16,6 +16,7 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 ### Fixed
 
 - Kept the calendar conversion dialog in view while the software keyboard is open (#457).
+- Kept the Home expense selector from resetting when fixed operations finish loading (#463).
 
 ## [1.19.0] - 2026-12-25
 
