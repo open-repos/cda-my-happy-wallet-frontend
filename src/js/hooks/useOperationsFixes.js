@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   chargesApi,
@@ -6,21 +6,26 @@ import {
 } from "../slices/operationsFixes/operationsFixesSlice";
 
 export const useOperationsFixes = () => {
+  const [fixedOperationsSettled, setFixedOperationsSettled] = useState(false);
   const dispatch = useDispatch();
   const { charges, revenus } = useSelector((state) => state.operationsFixes);
 
   useEffect(() => {
-    dispatch(chargesApi());
-    dispatch(revenusApi());
+    let active = true;
+    Promise.all([dispatch(chargesApi()), dispatch(revenusApi())]).then(() => {
+      if (active) setFixedOperationsSettled(true);
+    });
+    return () => {
+      active = false;
+    };
   }, [dispatch]);
 
-  const collections = [charges, revenus];
   return {
-    hasFixedOperations: collections.some(
-      ({ isSuccess, data }) => isSuccess && data?.length > 0
-    ),
-    fixedOperationsSettled: collections.every(
-      ({ isSuccess, isError }) => isSuccess || isError
-    ),
+    hasFixedOperations:
+      fixedOperationsSettled &&
+      [charges, revenus].some(
+        ({ isSuccess, data }) => isSuccess && data?.length > 0
+      ),
+    fixedOperationsSettled,
   };
 };
