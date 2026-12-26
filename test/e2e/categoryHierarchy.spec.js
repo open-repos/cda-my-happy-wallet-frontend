@@ -28,8 +28,14 @@ const capture = async (page, name, section) => {
   await page.evaluate(() => document.fonts.ready);
   await noHorizontalOverflow(page);
   const path = test.info().outputPath(name);
-  if (section) await section.screenshot({ path });
-  else await page.screenshot({ path });
+  if (section) {
+    await section.screenshot({
+      path,
+      style: ".atelier-mobile-header, .quick-add-fab { visibility: hidden }",
+    });
+  } else {
+    await page.screenshot({ path });
+  }
 };
 
 test("edits a nested category with a composed emoji at iPhone width", async ({
@@ -95,13 +101,23 @@ test("shares the Transport breakdown between Home and Analytics", async ({
       params.get("categoryLevel") === "subcategory"
         ? transportExpenseBySubcategory
         : transportExpenseByParent;
+    const kind = params.get("kind");
     return route.fulfill({
       json: {
         data: {
           ...data,
           from: params.get("from"),
           to: params.get("to"),
-          kind: params.get("kind"),
+          kind,
+          buckets:
+            kind === "ENTREE"
+              ? data.buckets.map((bucket) => ({
+                  ...bucket,
+                  expense: "0.00",
+                  income: bucket.expense,
+                  net: bucket.expense,
+                }))
+              : data.buckets,
         },
       },
     });
@@ -171,6 +187,12 @@ test("shares the Transport breakdown between Home and Analytics", async ({
       parentCategoryId: "10",
     });
   await expect(page.getByLabel("Type de graphique")).toHaveValue("pie");
+  const incomeTable = page.getByRole("table", {
+    name: "Entrées par catégorie",
+  });
+  await expect(
+    incomeTable.getByRole("row", { name: /Transport › Carburant/ })
+  ).toContainText("120,00 €");
   await analysisSelect.selectOption("");
   await expect
     .poll(() => queries.at(-1))
@@ -180,4 +202,5 @@ test("shares the Transport breakdown between Home and Analytics", async ({
       categoryLevel: "parent",
     });
   expect(queries.at(-1)).not.toHaveProperty("parentCategoryId");
+  await expect(incomeTable).toContainText("200,00 €");
 });
