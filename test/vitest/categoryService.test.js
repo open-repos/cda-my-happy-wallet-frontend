@@ -5,6 +5,10 @@ import {
   categoryService,
 } from "../../src/js/services/categoryService";
 import { apiPrivate } from "../../src/utils/axiosHelper";
+import {
+  categoryPageWithHierarchy,
+  fuel,
+} from "../fixtures/categoryHierarchy.mjs";
 
 vi.mock("../../src/utils/axiosHelper", () => ({
   apiPrivate: {
@@ -20,6 +24,39 @@ const saved = { id: 9, name: "Loisirs", color: "#275DAD", icon: null };
 beforeEach(() => vi.clearAllMocks());
 
 describe("categoryService", () => {
+  it("loads categories with hierarchy metadata and keeps distinct ids for matching names", async () => {
+    apiPrivate.get.mockResolvedValueOnce({ data: categoryPageWithHierarchy });
+
+    const categories = await categoryService.listAll();
+
+    expect(categories).toContainEqual(
+      expect.objectContaining({ id: fuel.id, name: fuel.name, icon: fuel.icon })
+    );
+    expect(
+      categories.filter(({ name }) => name === "Courses").map(({ id }) => id)
+    ).toEqual([3, 21]);
+  });
+
+  it("renames a nested category using the existing request fields", async () => {
+    const draft = { name: "Carburant routier", color: fuel.color };
+    apiPrivate.put.mockResolvedValueOnce({
+      data: { data: { ...fuel, ...draft } },
+    });
+
+    await expect(categoryService.update(fuel.id, draft)).resolves.toMatchObject(
+      {
+        id: fuel.id,
+        name: draft.name,
+        icon: fuel.icon,
+      }
+    );
+    expect(apiPrivate.put).toHaveBeenCalledWith(
+      `/operation-categories/${fuel.id}`,
+      draft,
+      { withCredentials: true }
+    );
+  });
+
   it("preserves the fixed-kind restriction and rejects an unknown kind", async () => {
     apiPrivate.post.mockResolvedValueOnce({
       data: { data: { ...saved, fixedKind: "REVENU" } },
