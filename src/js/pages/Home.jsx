@@ -17,7 +17,7 @@ const HomeExpensesWithoutFixedOperations = () => {
   return <ExpensesByCategoryCard section={expenses} currency={HOME_CURRENCY} />;
 };
 function Home() {
-  const { isEmptyOpFixe } = useOperationsFixes();
+  const { hasFixedOperations, fixedOperationsSettled } = useOperationsFixes();
 
   return (
     <main className="atelier-home">
@@ -26,16 +26,16 @@ function Home() {
       </PageHeader>
       <MonthEndPrompt />
       <SimulationControls />
-      {isEmptyOpFixe ? (
-        <>
-          <CaseOpFixeEmpty />
-          <HomeExpensesWithoutFixedOperations />
-          <EnvelopeSection />
-        </>
-      ) : (
+      {hasFixedOperations ? (
         <CaseShowRaV>
           <EnvelopeSection />
         </CaseShowRaV>
+      ) : (
+        <>
+          <CaseOpFixeEmpty />
+          {fixedOperationsSettled && <HomeExpensesWithoutFixedOperations />}
+          <EnvelopeSection />
+        </>
       )}
       <SavingsCapacitySection />
       <Link className="home-forecast-link" to="/prochains-mois">
