@@ -5,7 +5,7 @@
 `npm run test:e2e:stack` construit et lance une stack Docker Compose jetable :
 
 - le backend réel du dépôt `open-repos/cda-my-happy-wallet-backend`, fixé au
-  commit `c5d372246a18faebc4c31562b58361c5f6b5a091` dans `compose.e2e.yml` ;
+  commit `98b6184163ad8cf072041c2c0e8e0eb39fcc6e3e` (v1.16.0) dans `compose.e2e.yml` ;
 - MySQL 8.0, avec une base `mhw_e2e` exclusivement en mémoire et un utilisateur
   limité à cette base, ainsi que Redis 8.2.1 ;
 - le build Web Vite et Chromium de la version Playwright du lockfile, exécutés
@@ -13,9 +13,11 @@
 
 Aucun dépôt backend voisin n'est nécessaire ou modifié. Les migrations du commit
 fixé sont appliquées dans cette base neuve. Le seed de production du backend
-n'est jamais appelé : `test/full-stack/seed.cjs` crée uniquement trente comptes
-`@example.com`, leurs catégories et deux opérations fixes donnant une base
-mensuelle de 1 200 EUR. Chaque couple parcours/viewport dispose de son compte ; seul le compte ordinateur
+n'est jamais appelé. `test/full-stack/seed.cjs` crée 33 comptes
+`@example.com` avec le catalogue fourni par le dépôt backend et deux opérations
+fixes donnant une base mensuelle de 1 200 EUR. Les comptes dédiés à la répartition
+par catégorie reçoivent aussi les trois dépenses du parcours. Chaque couple parcours/viewport
+dispose de son compte. Seul le compte ordinateur
 des parcours à deux onglets sert : la course ne dépend pas du viewport.
 Le bootstrap exécute le seed deux fois pour vérifier sa répétabilité.
 L'URL shadow pointe vers le nom distinct `mhw_e2e_shadow`, comme l'exige Prisma ;
@@ -29,15 +31,16 @@ utilise les contrats implémentés ; elle ne transforme pas Figma en règle mét
 ## Parcours et preuves
 
 Chaque parcours tourne aux formats téléphone tactile, tablette et ordinateur,
-avec 33 tests dans `test/full-stack/journeys/wallet.spec.js`, puis
+avec 36 tests dans `test/full-stack/journeys/wallet.spec.js`, puis
 trois parcours de confidentialité dans `pwaPrivacy.spec.js` (#50) et deux parcours
 à deux onglets dans `multiTabSession.spec.js` (#346, ordinateur seulement), soit
-38 tests exécutés et 4 ignorés :
+41 tests exécutés et 4 ignorés :
 
 | Parcours    | États et effets vérifiés                                                                                                                                                                                     |
 | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Opérations  | Redirection anonyme, connexion réelle, liste vide, validation du formulaire, création/modification/suppression, persistance après rechargement et budget passant de 1 200 à 1 157,50 puis 1 150 et 1 200 EUR |
 | Événements  | Création d'un événement de 120 EUR, prévision à 1 080 EUR avec réel à 1 200 EUR, conversion en opération, disparition de la décision à traiter, réel/prévision à 1 080 EUR et une seule opération persistée  |
+| Catégories  | Dépenses de 120, 50 et 30 EUR avec le catalogue backend, total Transport de 200 EUR et détail cohérent sur l'Accueil et dans les Analyses                                                                    |
 | Reprise     | Mauvais mot de passe refusé par l'API, connexion valide, lecture interrompue au niveau transport, message récupérable, bouton Réessayer puis réponse réelle                                                  |
 | Session Web | Cookie HttpOnly réel, renouvellement via `/v1/token`, rotation du cookie, contenu privé de nouveau disponible, déconnexion locale et redirection anonyme                                                     |
 
@@ -98,7 +101,7 @@ npm run test:e2e:stack
 Ne pas lancer directement `docker compose up` : le script prépare des secrets
 neufs et un nom de projet unique `mhw-e2e-<suffixe>`, puis construit, attend la
 readiness réelle de l'API et lance le navigateur. Le script propage le code de
-sortie des tests. Résultat attendu : 38 tests réussis, 4 ignorés et code `0`.
+sortie des tests. Résultat attendu : 41 tests réussis, 4 ignorés et code `0`.
 
 Le contrôle GitHub existant
 [`Web format, lint, test and build`](../.github/workflows/web-quality.yml)
@@ -114,7 +117,7 @@ npx vite build --config test/full-stack/vite.config.mjs
 MHW_E2E=1 E2E_PASSWORD=discovery-only npx playwright test --config playwright.full-stack.config.js --list
 ```
 
-La découverte seule ne prouve pas les 38 parcours ; leur validation complète
+La découverte seule ne prouve pas les 41 parcours. Leur validation complète
 est fournie par la CI Docker. L'ancienne commande `npm run test:e2e` garde les
 parcours publics et les contrôles responsive avec API simulée de `test/e2e/`.
 Le ticket #61 reste distinct pour l'intégration optionnelle dans GitLab CI.

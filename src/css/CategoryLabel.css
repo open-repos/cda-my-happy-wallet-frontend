@@ -32,3 +32,8 @@
     var(--ds-color-border-subtle) 3px 6px
   );
 }
+
+.category-emoji {
+  flex: 0 0 auto;
+  line-height: 1;
+}

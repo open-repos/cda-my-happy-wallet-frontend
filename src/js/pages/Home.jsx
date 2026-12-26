@@ -8,8 +8,14 @@ import { useOperationsFixes } from "../hooks/useOperationsFixes";
 import { SavingsCapacitySection } from "../components/FinancialGoals/SavingsCapacitySection";
 import { SimulationControls } from "../components/Simulation/SimulationControls";
 import { EnvelopeSection } from "../components/Envelopes/EnvelopeSection";
+import { ExpensesByCategoryCard } from "../components/HomeBudget/ExpensesByCategoryCard";
+import { HOME_CURRENCY, useHomeCategoryExpenses } from "../hooks/useHomeBudget";
 import { MonthEndPrompt } from "../components/MonthEnd/MonthEndPrompt";
 import "../../css/BudgetForecast.css";
+const HomeExpensesWithoutFixedOperations = () => {
+  const expenses = useHomeCategoryExpenses();
+  return <ExpensesByCategoryCard section={expenses} currency={HOME_CURRENCY} />;
+};
 function Home() {
   const { isEmptyOpFixe } = useOperationsFixes();
 
@@ -23,6 +29,7 @@ function Home() {
       {isEmptyOpFixe ? (
         <>
           <CaseOpFixeEmpty />
+          <HomeExpensesWithoutFixedOperations />
           <EnvelopeSection />
         </>
       ) : (

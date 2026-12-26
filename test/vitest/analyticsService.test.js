@@ -5,6 +5,13 @@ import {
   parseAnalytics,
 } from "../../src/js/services/analyticsService";
 import { apiPrivate } from "../../src/utils/axiosHelper";
+import { parseHundredths } from "../../src/js/utils/decimalInput";
+import {
+  categoryExpensePeriod,
+  transport,
+  transportExpenseByParent,
+  transportExpenseBySubcategory,
+} from "../fixtures/categoryHierarchy.mjs";
 
 vi.mock("../../src/utils/axiosHelper", () => ({
   apiPrivate: { get: vi.fn() },
@@ -40,6 +47,57 @@ const payload = (overrides = {}) => ({
 beforeEach(() => vi.clearAllMocks());
 
 describe("analyticsService", () => {
+  it("reads category aggregates and the breakdown for the same filtered period", async () => {
+    apiPrivate.get
+      .mockResolvedValueOnce({ data: { data: transportExpenseByParent } })
+      .mockResolvedValueOnce({ data: { data: transportExpenseBySubcategory } });
+    const overviewQuery = { ...categoryExpensePeriod, categoryLevel: "parent" };
+    const breakdownQuery = {
+      ...categoryExpensePeriod,
+      categoryLevel: "subcategory",
+      parentCategoryId: transport.id,
+    };
+
+    const overview = await analyticsService.operations(overviewQuery);
+    const breakdown = await analyticsService.operations(breakdownQuery);
+
+    expect(apiPrivate.get).toHaveBeenNthCalledWith(1, "/analytics/operations", {
+      params: overviewQuery,
+      withCredentials: true,
+    });
+    expect(apiPrivate.get).toHaveBeenNthCalledWith(2, "/analytics/operations", {
+      params: breakdownQuery,
+      withCredentials: true,
+    });
+    expect(overview.categoryLevel).toBe("parent");
+    expect(breakdown).toMatchObject({
+      categoryLevel: "subcategory",
+      parentCategoryId: transport.id,
+    });
+    expect(breakdown.buckets[0]).toMatchObject({
+      emoji: "⛽",
+      icon: "solid:gas-pump",
+    });
+    expect(overview.buckets[0]).toMatchObject({
+      key: String(transport.id),
+      expense: "200.00",
+      count: 3,
+    });
+    expect(breakdown.buckets).toContainEqual(
+      expect.objectContaining({
+        key: "direct",
+        label: "Sans sous-catégorie",
+        expense: "30.00",
+      })
+    );
+    expect(
+      breakdown.buckets.reduce(
+        (sum, row) => sum + parseHundredths(row.expense),
+        0
+      )
+    ).toBe(parseHundredths(overview.buckets[0].expense));
+  });
+
   it("requests the aggregate and validates its contract", async () => {
     apiPrivate.get.mockResolvedValue({ data: { data: payload() } });
     const query = { from: "2026-10-01", to: "2026-10-31", groupBy: "month" };

@@ -24,7 +24,13 @@ const Glyph = ({ definition }) => {
  * la pastille avec « Sans icône ». Les options sont des boutons radio natifs :
  * flèches du clavier pour parcourir, Espace pour choisir.
  */
-export const CategoryIconPicker = ({ value, onChange, name, color }) => {
+export const CategoryIconPicker = ({
+  value,
+  onChange,
+  name,
+  color,
+  showClear = true,
+}) => {
   const { pack, failed, retry } = useCategoryIconPack();
   const [query, setQuery] = useState("");
   const results = useMemo(
@@ -94,15 +100,17 @@ export const CategoryIconPicker = ({ value, onChange, name, color }) => {
           <span aria-hidden="true">{displayName}</span>
         </div>
       </div>
-      <label className="category-icon-option category-icon-option--none">
-        <input
-          type="radio"
-          name="categoryIcon"
-          checked={!value}
-          onChange={() => onChange(null)}
-        />
-        Sans icône
-      </label>
+      {showClear && (
+        <label className="category-icon-option category-icon-option--none">
+          <input
+            type="radio"
+            name="categoryIcon"
+            checked={!value}
+            onChange={() => onChange(null)}
+          />
+          Sans icône
+        </label>
+      )}
       {/* Région live permanente : chargement et nombre de résultats annoncés. */}
       <p className="category-icons__status" role="status">
         {status}

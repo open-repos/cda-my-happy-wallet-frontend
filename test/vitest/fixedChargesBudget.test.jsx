@@ -40,6 +40,11 @@ vi.mock("../../src/js/services/budgetService", () => ({
 vi.mock("../../src/js/services/goalsService", () => ({
   goalsService: { listAllGoals: async () => [] },
 }));
+vi.mock("../../src/js/services/analyticsService", () => ({
+  analyticsService: {
+    operations: async () => ({ groupBy: "category", buckets: [] }),
+  },
+}));
 vi.mock("../../src/js/services/oneOffOperationsService", () => ({
   oneOffOperationsService: {
     listAllOperations: async () => [],

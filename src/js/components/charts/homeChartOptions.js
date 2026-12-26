@@ -78,7 +78,7 @@ export const expensesChartOption = (
   }));
   // Icône de chaque catégorie dans sa couleur, une fois le pack chargé.
   const iconUris = rows.map((row) => {
-    const definition = row.icon ? icons.get(row.icon) : undefined;
+    const definition = row.icon && !row.emoji ? icons.get(row.icon) : undefined;
     return definition ? iconDataUri(definition, colorOf(row, tokens)) : null;
   });
   const common = {
@@ -92,6 +92,7 @@ export const expensesChartOption = (
   };
   if (type === "pie") {
     const legendLabels = pieLegendLabels(rows, currency);
+    const emojiByName = new Map(rows.map(({ name, emoji }) => [name, emoji]));
     return {
       ...common,
       legend: {
@@ -104,7 +105,11 @@ export const expensesChartOption = (
             : { name: row.name }
         ),
         textStyle: { color: tokens.text },
-        formatter: (name) => legendLabels.get(name) ?? name,
+        formatter: (name) => {
+          const label = legendLabels.get(name) ?? name;
+          const emoji = emojiByName.get(name);
+          return emoji ? `${emoji} ${label}` : label;
+        },
       },
       series: [
         {
@@ -142,10 +147,11 @@ export const expensesChartOption = (
       data: rows.map((row) => row.name),
       axisLabel: {
         color: tokens.text,
-        formatter: (name, index) =>
-          iconUris[index]
-            ? `{icon${index}|} ${axisLabelText(name)}`
-            : axisLabelText(name),
+        formatter: (name, index) => {
+          const label = axisLabelText(name);
+          if (rows[index].emoji) return `${rows[index].emoji} ${label}`;
+          return iconUris[index] ? `{icon${index}|} ${label}` : label;
+        },
         rich: Object.fromEntries(
           iconUris.flatMap((uri, index) =>
             uri
