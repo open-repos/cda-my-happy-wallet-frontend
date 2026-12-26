@@ -689,6 +689,7 @@ test("the icon picker recovers after the icon file fails to download", async ({
   });
   await page.goto("/categories");
   await page.getByRole("button", { name: "Ajouter une catégorie" }).click();
+  await page.getByRole("radio", { name: "Icône", exact: true }).check();
   const icons = page.getByRole("group", { name: "Icône" });
   await expect(icons.getByRole("alert")).toContainText(
     "Les icônes n’ont pas pu être chargées."
