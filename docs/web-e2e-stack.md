@@ -15,7 +15,8 @@ Aucun dépôt backend voisin n'est nécessaire ou modifié. Les migrations du co
 fixé sont appliquées dans cette base neuve. Le seed de production du backend
 n'est jamais appelé. `test/full-stack/seed.cjs` crée 33 comptes
 `@example.com` avec le catalogue fourni par le dépôt backend et deux opérations
-fixes donnant une base mensuelle de 1 200 EUR. Chaque couple parcours/viewport
+fixes donnant une base mensuelle de 1 200 EUR. Les comptes dédiés à la répartition
+par catégorie reçoivent aussi les trois dépenses du parcours. Chaque couple parcours/viewport
 dispose de son compte. Seul le compte ordinateur
 des parcours à deux onglets sert : la course ne dépend pas du viewport.
 Le bootstrap exécute le seed deux fois pour vérifier sa répétabilité.

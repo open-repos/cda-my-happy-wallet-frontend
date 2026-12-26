@@ -33,6 +33,36 @@ function assertTestDatabase(environment) {
   }
 }
 
+async function seedCategoryBreakdown(prisma, userId, operationDate) {
+  for (const [title, code, amount] of [
+    ["Plein E2E", "TRANSPORT_FUEL", "120.00"],
+    ["Abonnement E2E", "TRANSPORT_PUBLIC", "50.00"],
+    ["Frais E2E", "TRANSPORT", "30.00"],
+  ]) {
+    const category = await prisma.operationCategory.findFirstOrThrow({
+      where: { userId, template: { code } },
+      select: { id: true },
+    });
+    const existing = await prisma.oneOffOperationRecord.findFirst({
+      where: { userId, title },
+    });
+    const data = {
+      userId,
+      title,
+      amount,
+      currency: "EUR",
+      operationDate,
+      categoryId: category.id,
+    };
+    if (existing)
+      await prisma.oneOffOperationRecord.update({
+        where: { id: existing.id },
+        data,
+      });
+    else await prisma.oneOffOperationRecord.create({ data });
+  }
+}
+
 async function seed() {
   assertTestDatabase(process.env);
   // Resolve the immutable backend image's generated Prisma client and argon2.
@@ -44,6 +74,12 @@ async function seed() {
   const users = new UserRepo(prisma, {});
   try {
     const password = await argon2.hash(process.env.E2E_PASSWORD);
+    const month = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Paris",
+      year: "numeric",
+      month: "2-digit",
+    }).format(new Date());
+    const monthStart = new Date(`${month}-01T00:00:00Z`);
     for (const project of ["mobile", "tablet", "desktop"]) {
       for (const journey of [
         "operations",
@@ -75,6 +111,8 @@ async function seed() {
           data: [{ userId: user.id, name: "Courant", color: "#275DAD" }],
           skipDuplicates: true,
         });
+        if (journey === "category-breakdown")
+          await seedCategoryBreakdown(prisma, user.id, monthStart);
         for (const [typeOperation, titre, montant] of [
           ["REVENU", "E2E revenu fixe", "2000.00"],
           ["CHARGE", "E2E charge fixe", "800.00"],

@@ -138,32 +138,7 @@ test("shows the same category breakdown on Home and Analytics", async ({
   page,
 }, testInfo) => {
   await login(page, testInfo.project.name, "category-breakdown");
-  await navigate(page, "Opérations");
-  for (const [title, category, amount] of [
-    ["Plein E2E", "Transport › Carburant", "120"],
-    ["Abonnement E2E", "Transport › Transports en commun", "50"],
-    ["Frais E2E", "Transport", "30"],
-  ]) {
-    await page
-      .getByRole("button", { name: "Ajouter une opération", exact: true })
-      .click();
-    await page
-      .getByRole("button", { name: /^Dépense Opération réelle/ })
-      .click();
-    await page.getByLabel(/^Titre/).fill(title);
-    await page.getByLabel(/^Montant/).fill(amount);
-    await page.getByLabel(/^Date/).fill(today());
-    await chooseCategory(page, category);
-    const saved = apiResponse(page, "/v1/operations", "POST");
-    await page
-      .getByRole("button", { name: "Enregistrer", exact: true })
-      .click();
-    expect((await saved).status()).toBe(201);
-    await expect(
-      page.getByRole("row", { name: new RegExp(title) })
-    ).toBeVisible();
-  }
-  await navigate(page, "Accueil");
+  await page.goto("/home");
   const expenses = page.getByRole("list", { name: "Dépenses par catégorie" });
   await expect(expenses).toContainText(/Transport : 200,00\s*€/);
   await page
