@@ -7,6 +7,21 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-25
+
+### Added
+
+- Added decimal amount calculations with touch operators, a preview, rounding feedback and an equals button that applies the result (#451).
+
+### Fixed
+
+- Kept the Home and Calendar layout stable while the keyboard resizes the creation dialog (#447).
+- Presented each mutation confirmation once in sequence and reserved space for it on mobile (#449).
+
+### Security
+
+- Updated Axios and React Router to address security advisories affecting the Web app (#453).
+
 ## [1.18.0] - 2026-11-18
 
 ### Added
@@ -338,7 +353,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Replaced dynamic SSH host discovery with a pre-verified `known_hosts` file.
 - Isolated SSH credentials from validation and build jobs.
 
-[Unreleased]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.18.0...develop
+[Unreleased]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.19.0...develop
+[1.19.0]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.18.0...v1.19.0
 [1.18.0]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.17.0...v1.18.0
 [1.17.0]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.16.0...v1.17.0
 [1.16.0]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.15.0...v1.16.0
