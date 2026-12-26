@@ -488,6 +488,7 @@ for (const viewport of viewports) {
     await page.getByRole("button", { name: "Ajouter une catégorie" }).click();
     await page.getByLabel("Nom", { exact: true }).fill("Loisirs");
     await page.getByRole("radio", { name: "Bleu" }).check();
+    await page.getByRole("radio", { name: "Icône", exact: true }).check();
     const icons = page.getByRole("group", { name: "Icône" });
     await icons.getByLabel("Rechercher une icône").fill("cinéma");
     await icons.getByRole("radio", { name: "film (plein)" }).check();

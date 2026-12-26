@@ -8,6 +8,8 @@ import {
 } from "../components/charts/analyticsChartOptions";
 import { useChartTokens } from "../components/charts/useChartTokens";
 import { AnalyticsTable } from "../components/Analytics/AnalyticsTable";
+import { CategoryBreakdownSelect } from "../components/Analytics/CategoryBreakdownSelect";
+import { indexCategories } from "../utils/categoryHierarchy";
 import { LiveMessage } from "../components/LiveMessage";
 import { useAnalytics } from "../hooks/useAnalytics";
 import { useCategoryRanks } from "../hooks/useCategoryRanks";
@@ -25,6 +27,7 @@ import {
   rangeProblem,
   toApiQuery,
   toSearchParams,
+  withCategoryLabels,
 } from "../utils/analyticsExplorer";
 import "../../css/Analyses.css";
 import { EnvelopeSection } from "../components/Envelopes/EnvelopeSection";
@@ -35,6 +38,8 @@ const ERRORS = {
   ANALYTICS_RANGE_TOO_LARGE:
     "Trop de points à afficher pour cette période : réduisez la période ou choisissez un regroupement plus large.",
   ANALYTICS_QUERY_INVALID: "La date de début doit précéder la date de fin.",
+  ANALYTICS_PARENT_NOT_FOUND:
+    "Cette catégorie principale n’est plus disponible. Choisissez une autre catégorie ou affichez l’ensemble.",
 };
 
 const Select = ({ id, label, value, options, onChange }) => (
@@ -107,6 +112,30 @@ const Analyses = () => {
   // Mêmes couleurs de catégorie que l'accueil (#172), lues une fois pour la
   // page : un changement de filtre ne les relit pas et ne les fait pas varier.
   const palette = useCategoryRanks();
+  const categories = useMemo(
+    () => indexCategories(palette.categories ?? []),
+    [palette.categories]
+  );
+  const chartData = useMemo(
+    () => (result.data ? withCategoryLabels(result.data, categories) : null),
+    [result.data, categories]
+  );
+  const parents = (palette.categories ?? []).filter(
+    (category) => category.parentId == null
+  );
+  const parentsFromTotals =
+    state.groupBy === "category" && state.parentCategoryId == null
+      ? (result.data?.buckets ?? [])
+          .filter(
+            (bucket) =>
+              /^[1-9]\d*$/.test(bucket.key) &&
+              !categories.has(Number(bucket.key))
+          )
+          .map(({ key, label }) => ({
+            id: Number(key),
+            name: label ?? "Catégorie",
+          }))
+      : [];
   const status =
     result.status === "success" && !palette.settled ? "loading" : result.status;
   const errorText =
@@ -171,6 +200,15 @@ const Analyses = () => {
           )}
           onChange={(groupBy) => update({ groupBy })}
         />
+        {state.groupBy === "category" && (
+          <CategoryBreakdownSelect
+            id="analytics-parent-category"
+            className="analytics-field"
+            parents={[...parents, ...parentsFromTotals]}
+            selectedId={state.parentCategoryId}
+            onChange={(parentCategoryId) => update({ parentCategoryId })}
+          />
+        )}
         {isTemporal(state.groupBy) && (
           <Select
             id="analytics-split"
@@ -265,7 +303,7 @@ const Analyses = () => {
           </p>
         )}
         {status === "success" && (
-          <Result data={result.data} state={state} ranks={palette.ranks} />
+          <Result data={chartData} state={state} ranks={palette.ranks} />
         )}
       </section>
     </main>

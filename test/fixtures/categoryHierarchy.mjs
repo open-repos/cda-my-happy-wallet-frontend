@@ -40,6 +40,7 @@ const expenseBucket = (key, label, expense, count, visual = {}) => ({
 
 export const transportExpenseByParent = {
   ...categoryExpensePeriod,
+  categoryLevel: "parent",
   buckets: [
     expenseBucket("10", transport.name, "200.00", 3, {
       icon: transport.icon,
@@ -50,6 +51,8 @@ export const transportExpenseByParent = {
 
 export const transportExpenseBySubcategory = {
   ...categoryExpensePeriod,
+  categoryLevel: "subcategory",
+  parentCategoryId: transport.id,
   buckets: [
     expenseBucket("18", fuel.name, "120.00", 1, {
       icon: fuel.icon,

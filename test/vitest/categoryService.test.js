@@ -29,9 +29,7 @@ describe("categoryService", () => {
 
     const categories = await categoryService.listAll();
 
-    expect(categories).toContainEqual(
-      expect.objectContaining({ id: fuel.id, name: fuel.name, icon: fuel.icon })
-    );
+    expect(categories).toContainEqual(fuel);
     expect(
       categories.filter(({ name }) => name === "Courses").map(({ id }) => id)
     ).toEqual([3, 21]);
@@ -48,6 +46,8 @@ describe("categoryService", () => {
         id: fuel.id,
         name: draft.name,
         icon: fuel.icon,
+        parentId: fuel.parentId,
+        emoji: fuel.emoji,
       }
     );
     expect(apiPrivate.put).toHaveBeenCalledWith(

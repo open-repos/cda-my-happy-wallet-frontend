@@ -69,6 +69,15 @@ describe("analyticsService", () => {
       params: breakdownQuery,
       withCredentials: true,
     });
+    expect(overview.categoryLevel).toBe("parent");
+    expect(breakdown).toMatchObject({
+      categoryLevel: "subcategory",
+      parentCategoryId: transport.id,
+    });
+    expect(breakdown.buckets[0]).toMatchObject({
+      emoji: "⛽",
+      icon: "solid:gas-pump",
+    });
     expect(overview.buckets[0]).toMatchObject({
       key: String(transport.id),
       expense: "200.00",

@@ -134,6 +134,60 @@ test("persists operation CRUD and recalculates the calendar budget", async ({
   await expect(realBalance(page)).toHaveText(/1\s*200,00\s*€/);
 });
 
+test("shows the same category breakdown on Home and Analytics", async ({
+  page,
+}, testInfo) => {
+  await login(page, testInfo.project.name, "category-breakdown");
+  await navigate(page, "Opérations");
+  for (const [title, category, amount] of [
+    ["Plein E2E", "Transport › Carburant", "120"],
+    ["Abonnement E2E", "Transport › Transports en commun", "50"],
+    ["Frais E2E", "Transport", "30"],
+  ]) {
+    await page
+      .getByRole("button", { name: "Ajouter une opération", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: /^Dépense Opération réelle/ })
+      .click();
+    await page.getByLabel(/^Titre/).fill(title);
+    await page.getByLabel(/^Montant/).fill(amount);
+    await page.getByLabel(/^Date/).fill(today());
+    await chooseCategory(page, category);
+    const saved = apiResponse(page, "/v1/operations", "POST");
+    await page
+      .getByRole("button", { name: "Enregistrer", exact: true })
+      .click();
+    expect((await saved).status()).toBe(201);
+    await expect(
+      page.getByRole("row", { name: new RegExp(title) })
+    ).toBeVisible();
+  }
+  await navigate(page, "Accueil");
+  const expenses = page.getByRole("list", { name: "Dépenses par catégorie" });
+  await expect(expenses).toContainText(/Transport : 200,00\s*€/);
+  await page
+    .getByLabel("Catégorie à détailler")
+    .selectOption({ label: "Transport" });
+  await expect(expenses).toContainText(/Transport › Carburant : 120,00\s*€/);
+  await expect(expenses).toContainText(/Sans sous-catégorie : 30,00\s*€/);
+  await page.getByRole("link", { name: "Explorer mes dépenses" }).click();
+  const table = page.getByRole("table", { name: "Dépenses par catégorie" });
+  await expect(table).toContainText(/200,00\s*€/);
+  await page
+    .getByLabel("Catégorie à détailler")
+    .selectOption({ label: "Transport" });
+  for (const [name, amount] of [
+    ["Transport › Carburant", "120,00"],
+    ["Transport › Transports en commun", "50,00"],
+    ["Sans sous-catégorie", "30,00"],
+  ]) {
+    await expect(
+      table.getByRole("row", { name: new RegExp(name) })
+    ).toContainText(new RegExp(`${amount}\\s*€`));
+  }
+});
+
 test("converts a planned event into a persisted operation without counting it twice", async ({
   page,
 }, testInfo) => {
@@ -160,7 +214,7 @@ test("converts a planned event into a persisted operation without counting it tw
   await expect(realBalance(page)).toHaveText(/1\s*200,00\s*€/);
   await expect(forecastBalance(page)).toHaveText(/1\s*080,00\s*€/);
   await page.getByRole("button", { name: /^Convertir Assurance E2E/ }).click();
-  await chooseCategory(page, "Courant");
+  await chooseCategory(page, "Transport › Carburant");
   const realized = page.waitForResponse((response) =>
     /\/event-occurrences\/\d+\/\d{4}-\d{2}-\d{2}\/realize$/.test(
       new URL(response.url()).pathname
@@ -206,7 +260,9 @@ test("converts a planned event into a persisted operation without counting it tw
     page.getByRole("button", { name: /^Convertir Assurance E2E/ })
   ).toHaveCount(0);
   await navigate(page, "Opérations");
-  await expect(page.getByRole("row", { name: /Assurance E2E/ })).toHaveCount(1);
+  const saved = page.getByRole("row", { name: /Assurance E2E/ });
+  await expect(saved).toHaveCount(1);
+  await expect(saved).toContainText("Transport › Carburant");
 });
 
 test("keeps potential events out of real balances, confirms them and clears only the simulation", async ({

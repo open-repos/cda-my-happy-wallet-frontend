@@ -7,7 +7,20 @@ import "../../../css/CategoryLabel.css";
  * porte le sens. Sans icône (ou avant son chargement), pastille de couleur.
  */
 export const CategoryMark = ({ category, size = "1.25rem" }) => {
-  const { pack } = useCategoryIconPack(Boolean(category?.icon));
+  const { pack } = useCategoryIconPack(
+    Boolean(category?.icon && !category?.emoji)
+  );
+  if (category?.emoji) {
+    return (
+      <span
+        className="category-emoji"
+        style={{ fontSize: size }}
+        aria-hidden="true"
+      >
+        {category.emoji}
+      </span>
+    );
+  }
   const definition = category?.icon ? pack?.get(category.icon) : undefined;
   if (definition) {
     const [width, height, path] = definition;
@@ -38,7 +51,7 @@ export const CategoryMark = ({ category, size = "1.25rem" }) => {
   );
 };
 
-/** Nom de la catégorie précédé de son icône ou de sa pastille. */
+/** Nom de la catégorie précédé de son visuel décoratif. */
 export const CategoryLabel = ({ category }) => (
   <span className="category-label">
     <CategoryMark category={category} />

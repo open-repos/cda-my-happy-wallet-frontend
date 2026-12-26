@@ -21,6 +21,11 @@ vi.mock("../../src/js/hooks/useOperationsFixes", () => ({
   useOperationsFixes: mocks.useOperationsFixes,
 }));
 
+vi.mock("../../src/js/hooks/useHomeBudget", () => ({
+  HOME_CURRENCY: "EUR",
+  useHomeCategoryExpenses: () => ({ status: "success", data: [] }),
+}));
+
 vi.mock("../../src/js/components/HomeComponents/CaseOpFixeEmpty", () => ({
   default: () => <div>Empty operations state</div>,
 }));
@@ -41,6 +46,11 @@ describe("Home", () => {
     render(<Home />, { wrapper: MemoryRouter });
 
     expect(screen.getByText("Empty operations state")).toBeInTheDocument();
+    expect(
+      screen.getByRole("article", {
+        name: "Mes dépenses du mois par catégories",
+      })
+    ).toBeInTheDocument();
     expect(screen.getByText("Envelope cards")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Voir les prochains mois" })
