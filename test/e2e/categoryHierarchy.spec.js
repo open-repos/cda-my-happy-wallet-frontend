@@ -18,6 +18,8 @@ test.use({
 });
 
 const base = /\/v1\/operation-categories(?:\/\d+)?(?:\?.*)?$/;
+const fixedCollections =
+  /\/v1\/operations-fixes\/(charges|revenus)\/?(?:\?.*)?$/;
 
 const noHorizontalOverflow = async (page) => {
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -92,6 +94,13 @@ test("shares the Transport breakdown between Home and Analytics", async ({
   await page.route(base, (route) =>
     route.fulfill({ json: categoryPageWithHierarchy })
   );
+  const fixedReads = new Set();
+  const fixedOperations = Promise.withResolvers();
+  await page.route(fixedCollections, async (route) => {
+    fixedReads.add(new URL(route.request().url()).pathname);
+    await fixedOperations.promise;
+    await route.fallback();
+  });
 
   const queries = [];
   await page.route(/\/v1\/analytics\/operations/, (route) => {
@@ -124,10 +133,16 @@ test("shares the Transport breakdown between Home and Analytics", async ({
   });
 
   await page.goto("/home");
+  const homeSelect = page.getByLabel("Catégorie à détailler");
+  try {
+    await expect.poll(() => fixedReads.size).toBe(2);
+    await expect(homeSelect).toHaveCount(0);
+  } finally {
+    fixedOperations.resolve();
+  }
   const homeList = page.getByRole("list", { name: "Dépenses par catégorie" });
   await expect(homeList).toContainText("Transport : 200,00 €");
   await page.getByText("Secteurs", { exact: true }).click();
-  const homeSelect = page.getByLabel("Catégorie à détailler");
   await homeSelect.focus();
   await homeSelect.press("t");
   await expect(homeSelect).toHaveValue(String(transport.id));
@@ -204,3 +219,18 @@ test("shares the Transport breakdown between Home and Analytics", async ({
   expect(queries.at(-1)).not.toHaveProperty("parentCategoryId");
   await expect(incomeTable).toContainText("200,00 €");
 });
+
+for (const status of [200, 503]) {
+  test(`keeps expense categories available without fixed operations (HTTP ${status})`, async ({
+    page,
+  }) => {
+    await prepareProtectedPage(page);
+    await page.route(fixedCollections, (route) =>
+      route.fulfill({ status, json: { data: [] } })
+    );
+    await page.goto("/home");
+    const expenses = page.getByRole("list", { name: "Dépenses par catégorie" });
+    await expect(expenses).toContainText("Alimentation");
+    await expect(page.getByLabel("Catégorie à détailler")).toHaveValue("");
+  });
+}
