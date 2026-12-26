@@ -8,7 +8,7 @@ import {
   toCategoryPayload,
   validateCategory,
 } from "../../utils/categoryForm";
-import { CategoryIconPicker } from "./CategoryIconPicker";
+import { CategoryVisualFields } from "./CategoryVisualFields";
 const NO_COLOR = "none";
 const CUSTOM_COLOR = "custom";
 const DEFAULT_CUSTOM_COLOR = tokens.primitive.color.neutral700.toLowerCase();
@@ -31,12 +31,19 @@ const initialChoice = (color) => {
         customColor: color.toLowerCase(),
       };
 };
+const initialVisual = (category) => ({
+  mode: category?.emoji ? "emoji" : category?.icon ? "icon" : "none",
+  icon: category?.icon ?? null,
+  emoji: category?.emoji ?? "",
+});
+
 const selectedColor = ({ choice, customColor }) => {
   if (choice === NO_COLOR) return null;
   return choice === CUSTOM_COLOR ? customColor : choice;
 };
 export const CategoryForm = ({
   category,
+  categories = [],
   isSaving,
   onCancel,
   onDelete,
@@ -44,10 +51,19 @@ export const CategoryForm = ({
 }) => {
   const [name, setName] = useState(category?.name ?? "");
   const [color, setColor] = useState(() => initialChoice(category?.color));
-  const [icon, setIcon] = useState(category?.icon ?? null);
+  const [parentId, setParentId] = useState(category?.parentId ?? null);
+  const [visual, setVisual] = useState(() => initialVisual(category));
   const [errors, setErrors] = useState({});
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const nameRef = useRef(null);
+  const emojiRef = useRef(null);
+  const parentRef = useRef(null);
+  const hasChildren = Boolean(
+    category && categories.some((entry) => entry.parentId === category.id)
+  );
+  const parents = categories.filter(
+    (entry) => entry.parentId == null && entry.id !== category?.id
+  );
   useFormFocus(nameRef);
   useEffect(() => {
     const closeOnEscape = (event) => {
@@ -58,19 +74,36 @@ export const CategoryForm = ({
   }, [isSaving, onCancel]);
   const submit = async (event) => {
     event.preventDefault();
-    // Icône inchangée : non renvoyée, pour qu'une icône retirée depuis de la
-    // liste autorisée n'empêche pas de renommer la catégorie.
-    const unchanged = category && icon === (category.icon ?? null);
+    const previousVisual = initialVisual(category);
+    const removingVisual =
+      visual.mode === "none" && previousVisual.mode !== "none";
+    const icon =
+      visual.mode === "icon"
+        ? visual.icon
+        : visual.mode === "emoji"
+        ? previousVisual.icon
+        : null;
+    const emoji = visual.mode === "emoji" ? visual.emoji : null;
     const values = {
       name,
       color: selectedColor(color),
-      icon: unchanged ? undefined : icon,
+      icon:
+        category && !removingVisual && icon === previousVisual.icon
+          ? undefined
+          : icon,
+      parentId:
+        parentId === (category?.parentId ?? null) ? undefined : parentId,
+      emoji:
+        !removingVisual && emoji === (category?.emoji ?? null)
+          ? undefined
+          : emoji,
     };
     const validationErrors = validateCategory(values);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
       // Le message, relié par `aria-describedby`, est lu avec le champ.
       if (validationErrors.name) nameRef.current?.focus();
+      else if (validationErrors.emoji) emojiRef.current?.focus();
       return;
     }
     const result = await onSave(toCategoryPayload(values));
@@ -79,6 +112,16 @@ export const CategoryForm = ({
         name: "Une catégorie porte déjà ce nom.",
       });
       nameRef.current?.focus();
+    }
+    if (result?.code === "INVALID_CATEGORY_EMOJI") {
+      setErrors({ emoji: "Saisissez un seul emoji complet." });
+      emojiRef.current?.focus();
+    }
+    if (result?.code === "INVALID_CATEGORY_PARENT") {
+      setErrors({
+        parentId: "Choisissez une catégorie principale disponible.",
+      });
+      parentRef.current?.focus();
     }
   };
   const describedBy = (field) =>
@@ -125,6 +168,42 @@ export const CategoryForm = ({
           {errors.name && (
             <span id="category-name-error" className="category-form__error">
               {errors.name}
+            </span>
+          )}
+        </div>
+        <div className="category-form__name">
+          <label htmlFor="category-parent">Catégorie parente</label>
+          <select
+            ref={parentRef}
+            id="category-parent"
+            value={parentId ?? ""}
+            onChange={(event) => {
+              setParentId(
+                event.target.value === "" ? null : Number(event.target.value)
+              );
+              setErrors((current) => ({ ...current, parentId: undefined }));
+            }}
+            disabled={hasChildren || isSaving}
+            aria-invalid={Boolean(errors.parentId)}
+            aria-describedby={
+              hasChildren ? "category-parent-help" : describedBy("parentId")
+            }
+          >
+            <option value="">Aucune — catégorie principale</option>
+            {parents.map((parent) => (
+              <option key={parent.id} value={parent.id}>
+                {parent.name}
+              </option>
+            ))}
+          </select>
+          {hasChildren && (
+            <small id="category-parent-help">
+              Cette catégorie contient des sous-catégories.
+            </small>
+          )}
+          {errors.parentId && (
+            <span id="category-parentId-error" className="category-form__error">
+              {errors.parentId}
             </span>
           )}
         </div>
@@ -219,9 +298,14 @@ export const CategoryForm = ({
             </span>
           )}
         </fieldset>
-        <CategoryIconPicker
-          value={icon}
-          onChange={setIcon}
+        <CategoryVisualFields
+          value={visual}
+          onChange={(value) => {
+            setVisual(value);
+            setErrors((current) => ({ ...current, emoji: undefined }));
+          }}
+          emojiRef={emojiRef}
+          emojiError={errors.emoji}
           name={name}
           color={selectedColor(color)}
         />

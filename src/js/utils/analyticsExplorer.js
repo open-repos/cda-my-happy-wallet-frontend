@@ -1,3 +1,5 @@
+import { categoryPath } from "./categoryHierarchy";
+
 /**
  * État de l'explorateur de graphiques : choix conservés dans l'URL, presets
  * de période en dates civiles et bornes identiques à celles de l'API
@@ -182,7 +184,22 @@ export const parseExplorerParams = (params, today) => {
       range = resolvePeriod(period, today);
     }
   }
-  return { metric, groupBy, splitBy, chart, period, ...range };
+  const selectedParent = params.get("parentCategoryId");
+  const parentCategoryId =
+    groupBy === "category" &&
+    /^[1-9]\d{0,9}$/.test(selectedParent ?? "") &&
+    Number(selectedParent) <= 2147483647
+      ? Number(selectedParent)
+      : null;
+  return {
+    metric,
+    groupBy,
+    splitBy,
+    chart,
+    period,
+    ...range,
+    ...(parentCategoryId === null ? {} : { parentCategoryId }),
+  };
 };
 
 export const toSearchParams = (state) => {
@@ -193,12 +210,20 @@ export const toSearchParams = (state) => {
     chart: state.chart,
     period: state.period,
   });
+  if (state.groupBy === "category" && state.parentCategoryId) {
+    params.set("parentCategoryId", String(state.parentCategoryId));
+  }
   if (state.period === "custom") {
     params.set("from", state.from);
     params.set("to", state.to);
   }
   return params;
 };
+
+export const categoryLevelParams = (parentCategoryId) =>
+  parentCategoryId == null
+    ? { categoryLevel: "parent" }
+    : { categoryLevel: "subcategory", parentCategoryId };
 
 const KIND_OF_METRIC = { expense: "DEPENSE", income: "ENTREE" };
 
@@ -207,6 +232,9 @@ export const toApiQuery = (state) => ({
   to: state.to,
   currency: ANALYTICS_CURRENCY,
   groupBy: state.groupBy,
+  ...(state.groupBy === "category"
+    ? categoryLevelParams(state.parentCategoryId)
+    : {}),
   ...(state.splitBy === "none" ? {} : { splitBy: state.splitBy }),
   ...(KIND_OF_METRIC[state.metric]
     ? { kind: KIND_OF_METRIC[state.metric] }
@@ -243,4 +271,35 @@ export const bucketLabel = ({ key, label }, dimension) => {
     default:
       return label ?? "Catégorie supprimée";
   }
+};
+
+/** Conserve les identifiants de série et distingue les homonymes par leur chemin. */
+export const withCategoryLabels = (data, categories) => {
+  const describe = (bucket) => {
+    const category = categories.get(Number(bucket.key));
+    if (!category) return bucket;
+    return {
+      ...bucket,
+      label: categoryPath(
+        { ...category, name: bucket.label ?? category.name },
+        categories
+      ),
+      icon: bucket.icon === undefined ? category.icon : bucket.icon,
+      emoji: bucket.emoji === undefined ? category.emoji : bucket.emoji,
+    };
+  };
+
+  if (data.groupBy === "category") {
+    return { ...data, buckets: data.buckets.map(describe) };
+  }
+  if (data.splitBy === "category") {
+    return {
+      ...data,
+      buckets: data.buckets.map((bucket) => ({
+        ...bucket,
+        series: bucket.series?.map(describe),
+      })),
+    };
+  }
+  return data;
 };

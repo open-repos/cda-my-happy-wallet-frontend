@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  categoryPageWithHierarchy,
+  transportExpenseByParent,
+  transportExpenseBySubcategory,
+} from "../fixtures/categoryHierarchy.mjs";
+import {
   budgetComparison,
   calculationBreakdown,
-  expensesByCategory,
+  homeExpenseRows,
   goalsProgress,
   periodRemaining,
   theoreticalDailyShare,
@@ -193,81 +198,44 @@ describe("calculationBreakdown", () => {
   });
 });
 
-describe("expensesByCategory", () => {
-  const categories = [
-    { id: 4, name: "Alimentation", color: "#55AA22", icon: "solid:utensils" },
-    { id: 5, name: "Loisirs", color: null },
-  ];
-
-  it("sums only expenses per category, largest first, in cents", () => {
-    const operations = [
-      { type: "DEPENSE", amount: "42.50", categoryId: 4, currency: "EUR" },
-      { type: "DEPENSE", amount: "0.10", categoryId: 4, currency: "EUR" },
-      { type: "DEPENSE", amount: "0.20", categoryId: 4, currency: "EUR" },
-      { type: "DEPENSE", amount: "60.00", categoryId: 5, currency: "EUR" },
-      { type: "ENTREE", amount: "500.00", categoryId: 4, currency: "EUR" },
-      { type: "DEPENSE", amount: "9.00", categoryId: 4, currency: "USD" },
-    ];
-
-    expect(expensesByCategory(operations, categories, "EUR")).toEqual([
+describe("homeExpenseRows", () => {
+  it("uses the parent's exact total and the detail's own distribution", () => {
+    const categories = categoryPageWithHierarchy.data;
+    const overview = homeExpenseRows(transportExpenseByParent, categories);
+    expect(overview[0]).toMatchObject({
+      id: 10,
+      name: "Transport",
+      amount: "200.00",
+      share: 1,
+    });
+    const details = homeExpenseRows(transportExpenseBySubcategory, categories);
+    expect(details).toMatchObject([
       {
-        id: 5,
-        name: "Loisirs",
-        color: null,
-        icon: null,
-        paletteIndex: 0,
-        amount: "60.00",
-        share: 1,
+        id: 18,
+        name: "Transport › Carburant",
+        amount: "120.00",
+        emoji: "⛽",
+        share: 0.6,
       },
       {
-        id: 4,
-        name: "Alimentation",
-        color: "#55AA22",
-        icon: "solid:utensils",
-        paletteIndex: 1,
-        amount: "42.80",
-        share: 4280 / 6000,
+        id: 19,
+        name: "Transport › Transports en commun",
+        amount: "50.00",
+        share: 0.25,
+      },
+      {
+        id: "direct",
+        name: "Sans sous-catégorie",
+        amount: "30.00",
+        share: 0.15,
       },
     ]);
   });
 
-  it("ranks categories by id for a stable palette color (#172)", () => {
-    const expense = (categoryId, amount) => ({
-      type: "DEPENSE",
-      amount,
-      categoryId,
-      currency: "EUR",
-    });
-    const ranks = (operations) =>
-      Object.fromEntries(
-        expensesByCategory(operations, categories, "EUR").map((row) => [
-          row.id,
-          row.paletteIndex,
-        ])
-      );
-    // Seule « Loisirs » est sans couleur : premier rang de la palette. Les
-    // catégories colorées ou inconnues viennent après.
-    expect(
-      ranks([expense(5, "1.00"), expense(4, "9.00"), expense(9, "2.00")])
-    ).toEqual({ 5: 0, 4: 1, 9: 1 });
-    expect(ranks([expense(5, "90.00"), expense(4, "1.00")])).toEqual({
-      5: 0,
-      4: 1,
-    });
-  });
-
-  it("names an unknown category explicitly", () => {
-    expect(
-      expensesByCategory(
-        [{ type: "DEPENSE", amount: "5.00", categoryId: 9, currency: "EUR" }],
-        categories,
-        "EUR"
-      )[0].name
-    ).toBe("Autre catégorie");
-  });
-
   it("returns an empty list without expenses", () => {
-    expect(expensesByCategory([], categories, "EUR")).toEqual([]);
+    expect(homeExpenseRows({ groupBy: "category", buckets: [] }, [])).toEqual(
+      []
+    );
   });
 });
 

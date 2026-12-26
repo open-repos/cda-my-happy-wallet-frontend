@@ -3,15 +3,17 @@
 La route authentifiée `/home` affiche le reste à vivre du mois civil courant
 (horloge `Europe/Paris`, comme le backend) et remplace l'ancien calcul local
 fondé sur les seules charges et revenus fixes. Sans charge ni revenu fixe,
-l'écran d'accueil invitant à les saisir reste affiché.
+l'accueil affiche l'invitation à les saisir ainsi que la carte des dépenses.
 
 ## Données consommées
 
 - `GET /v1/budget-periods/{mois}/summary?currency=EUR` : montant principal.
-- `GET /v1/operations?from=&to=&currency=EUR&limit=100` : toutes les pages
-  du mois, agrégées côté client en dépenses par catégorie (l'API n'expose pas
-  d'agrégat). Les entrées et les autres devises sont ignorées.
-- `GET /v1/operation-categories` : noms, couleurs et icônes des catégories.
+- `GET /v1/analytics/operations?groupBy=category&kind=DEPENSE&currency=EUR`
+  avec les dates du mois et `categoryLevel=parent`. Le sélecteur conserve
+  les dates et le type de graphique et demande `categoryLevel=subcategory`
+  avec `parentCategoryId` pour ouvrir un détail.
+- `GET /v1/operation-categories` fournit les noms, parents, couleurs, icônes
+  et emojis des catégories.
 - `GET /v1/goals` : toutes les pages d'objectifs, en euros.
 
 Chaque bloc a son propre état chargement, erreur avec `Réessayer`, vide et
@@ -69,18 +71,17 @@ Cartes de l'accueil :
   barre, ou secteurs (bascule `Barres | Secteurs`) dont la légende, non
   cliquable, donne montant et part en fr-FR. Le conteneur porte un libellé
   accessible français et une liste réservée aux lecteurs d'écran donne chaque
-  catégorie et son montant. L'aria automatique d'ECharts est désactivé : il
-  remplacerait ce libellé par une description anglaise. L'icône Font Awesome
-  d'une catégorie (#131), dans sa couleur, précède son nom sur l'axe des
-  barres et remplace le symbole de sa légende en secteurs, une fois les
-  tracés chargés (voir `web-categories.md`).
+  catégorie, son montant et sa part au niveau affiché. L'aria automatique
+  d'ECharts est désactivé. L'emoji précède le nom sur l'axe et dans la légende.
+  Une catégorie avec un visuel Font Awesome affiche son icône sur l'axe
+  et comme symbole de légende une fois les tracés chargés.
 - Objectifs : anneau d'atteinte globale (épargne plafonnée à la cible de chaque
   objectif, pourcentage arrondi à l'inférieur) avec libellé accessible complet,
   suivi de la liste visible des objectifs.
 
-L'explorateur configurable (indicateur, type de graphique, regroupement par
-jour, semaine, mois, année ou catégorie) est suivi par des issues dédiées,
-avec un agrégat calculé côté backend.
+L'Accueil et [les Analyses](web-analytics-explorer.md) utilisent le même
+agrégat serveur. Dans une catégorie détaillée, « Sans sous-catégorie »
+regroupe ses dépenses directes.
 
 ## Décision : bibliothèque de graphiques
 

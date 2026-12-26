@@ -21,6 +21,11 @@ vi.mock("../../src/js/hooks/useOperationsFixes", () => ({
   useOperationsFixes: mocks.useOperationsFixes,
 }));
 
+vi.mock("../../src/js/hooks/useHomeBudget", () => ({
+  HOME_CURRENCY: "EUR",
+  useHomeCategoryExpenses: () => ({ status: "success", data: [] }),
+}));
+
 vi.mock("../../src/js/components/HomeComponents/CaseOpFixeEmpty", () => ({
   default: () => <div>Empty operations state</div>,
 }));
@@ -36,11 +41,19 @@ afterEach(() => {
 
 describe("Home", () => {
   it("renders the empty state when no fixed operation exists", () => {
-    mocks.useOperationsFixes.mockReturnValue({ isEmptyOpFixe: true });
+    mocks.useOperationsFixes.mockReturnValue({
+      hasFixedOperations: false,
+      fixedOperationsSettled: true,
+    });
 
     render(<Home />, { wrapper: MemoryRouter });
 
     expect(screen.getByText("Empty operations state")).toBeInTheDocument();
+    expect(
+      screen.getByRole("article", {
+        name: "Mes dépenses du mois par catégories",
+      })
+    ).toBeInTheDocument();
     expect(screen.getByText("Envelope cards")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Voir les prochains mois" })
@@ -51,7 +64,10 @@ describe("Home", () => {
   });
 
   it("renders the reste à vivre state when operations exist", () => {
-    mocks.useOperationsFixes.mockReturnValue({ isEmptyOpFixe: false });
+    mocks.useOperationsFixes.mockReturnValue({
+      hasFixedOperations: true,
+      fixedOperationsSettled: true,
+    });
 
     render(<Home />, { wrapper: MemoryRouter });
 
@@ -62,14 +78,19 @@ describe("Home", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("keeps the empty state while empty operations are loading", () => {
+  it("waits for fixed operations before showing the standalone expense chart", () => {
     mocks.useOperationsFixes.mockReturnValue({
-      isEmptyOpFixe: true,
-      isLoading: true,
+      hasFixedOperations: false,
+      fixedOperationsSettled: false,
     });
 
     render(<Home />, { wrapper: MemoryRouter });
 
     expect(screen.getByText("Empty operations state")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("article", {
+        name: "Mes dépenses du mois par catégories",
+      })
+    ).not.toBeInTheDocument();
   });
 });

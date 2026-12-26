@@ -8,10 +8,16 @@ import { useOperationsFixes } from "../hooks/useOperationsFixes";
 import { SavingsCapacitySection } from "../components/FinancialGoals/SavingsCapacitySection";
 import { SimulationControls } from "../components/Simulation/SimulationControls";
 import { EnvelopeSection } from "../components/Envelopes/EnvelopeSection";
+import { ExpensesByCategoryCard } from "../components/HomeBudget/ExpensesByCategoryCard";
+import { HOME_CURRENCY, useHomeCategoryExpenses } from "../hooks/useHomeBudget";
 import { MonthEndPrompt } from "../components/MonthEnd/MonthEndPrompt";
 import "../../css/BudgetForecast.css";
+const HomeExpensesWithoutFixedOperations = () => {
+  const expenses = useHomeCategoryExpenses();
+  return <ExpensesByCategoryCard section={expenses} currency={HOME_CURRENCY} />;
+};
 function Home() {
-  const { isEmptyOpFixe } = useOperationsFixes();
+  const { hasFixedOperations, fixedOperationsSettled } = useOperationsFixes();
 
   return (
     <main className="atelier-home">
@@ -20,15 +26,16 @@ function Home() {
       </PageHeader>
       <MonthEndPrompt />
       <SimulationControls />
-      {isEmptyOpFixe ? (
-        <>
-          <CaseOpFixeEmpty />
-          <EnvelopeSection />
-        </>
-      ) : (
+      {hasFixedOperations ? (
         <CaseShowRaV>
           <EnvelopeSection />
         </CaseShowRaV>
+      ) : (
+        <>
+          <CaseOpFixeEmpty />
+          {fixedOperationsSettled && <HomeExpensesWithoutFixedOperations />}
+          <EnvelopeSection />
+        </>
       )}
       <SavingsCapacitySection />
       <Link className="home-forecast-link" to="/prochains-mois">

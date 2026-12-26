@@ -11,12 +11,14 @@ const assertId = (id) => {
   }
 };
 
-/**
- * Corps envoyé à l'API. Un `icon` absent n'est pas transmis : le backend
- * conserve alors l'icône existante; `null` revient à la pastille.
- */
-const body = ({ name, color, icon }) =>
-  icon === undefined ? { name, color } : { name, color, icon };
+/** Les champs omis gardent leur valeur existante sur PUT. */
+const body = ({ name, color, icon, parentId, emoji }) => ({
+  name,
+  color,
+  ...(icon === undefined ? {} : { icon }),
+  ...(parentId === undefined ? {} : { parentId }),
+  ...(emoji === undefined ? {} : { emoji }),
+});
 
 /** Commandes des catégories d'opérations de la personne connectée. */
 export const categoryService = {

@@ -6,6 +6,8 @@ import { CompactMoneyList } from "../CompactOperations/CompactMoneyList";
 import { OneOffInlineEditor } from "./OneOffInlineEditor";
 import { formatMoney } from "../BudgetCalendar/budgetFormat";
 import { OperationEnvelopeLink } from "../Envelopes/OperationEnvelopeLink";
+import { CategoryLabel } from "../Categories/CategoryLabel";
+import { categoryPath, indexCategories } from "../../utils/categoryHierarchy";
 export const OneOffOperationList = ({
   categories,
   operations,
@@ -22,16 +24,19 @@ export const OneOffOperationList = ({
   toolbar,
   refreshing = false,
 }) => {
-  const byId = new Map(categories.map((c) => [c.id, c]));
-  const rows = operations.map((o) => ({
-    id: `operation-${o.id}`,
-    title: o.title,
-    kind: o.type === "ENTREE" ? "income" : "expense",
-    amount: formatMoney(o.amount, o.currency),
-    date: o.operationDate.split("-").reverse().join("/"),
-    category: byId.get(o.categoryId),
-    raw: o,
-  }));
+  const byId = indexCategories(categories);
+  const rows = operations.map((o) => {
+    const category = byId.get(o.categoryId);
+    return {
+      id: `operation-${o.id}`,
+      title: o.title,
+      kind: o.type === "ENTREE" ? "income" : "expense",
+      amount: formatMoney(o.amount, o.currency),
+      date: o.operationDate.split("-").reverse().join("/"),
+      category: category && { ...category, name: categoryPath(category, byId) },
+      raw: o,
+    };
+  });
   return (
     <CompactMoneyList
       rows={rows}
@@ -87,7 +92,13 @@ export const OneOffOperationList = ({
             <dt>Date</dt>
             <dd>{raw.operationDate.split("-").reverse().join("/")}</dd>
             <dt>Catégorie</dt>
-            <dd>{category?.name ?? "Catégorie indisponible"}</dd>
+            <dd>
+              {category ? (
+                <CategoryLabel category={category} />
+              ) : (
+                "Catégorie indisponible"
+              )}
+            </dd>
             <dt>Type</dt>
             <dd>{raw.type === "ENTREE" ? "Entrée" : "Dépense"}</dd>
             <dt>Montant</dt>

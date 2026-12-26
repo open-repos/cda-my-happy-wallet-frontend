@@ -64,6 +64,10 @@ export const parseCategory = (category) => {
     (category?.color !== null && !/^#[0-9A-F]{6}$/i.test(category?.color)) ||
     (category.fixedKind != null &&
       !["CHARGE", "REVENU"].includes(category.fixedKind)) ||
+    (category.parentId != null &&
+      (!Number.isInteger(category.parentId) || category.parentId <= 0)) ||
+    (category.emoji != null &&
+      (typeof category.emoji !== "string" || category.emoji.length === 0)) ||
     // `icon` (#84) : absent d'une API plus ancienne, sinon `style:nom`.
     (category.icon != null &&
       !/^(solid|regular):[a-z0-9-]+$/.test(category.icon))
@@ -75,6 +79,8 @@ export const parseCategory = (category) => {
     name: category.name,
     color: category.color,
     icon: category.icon ?? null,
+    ...(category.parentId === undefined ? {} : { parentId: category.parentId }),
+    ...(category.emoji === undefined ? {} : { emoji: category.emoji }),
     ...(category.fixedKind == null ? {} : { fixedKind: category.fixedKind }),
   };
 };

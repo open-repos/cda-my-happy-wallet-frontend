@@ -1,4 +1,6 @@
 import { paletteIndexOf, paletteRanks } from "./categoryPalette";
+import { indexCategories } from "./categoryHierarchy";
+import { withCategoryLabels } from "./analyticsExplorer";
 
 /**
  * Calculs d'affichage de l'accueil. Les montants API sont des chaînes
@@ -178,37 +180,24 @@ export const calculationBreakdown = (summary) => {
   return rows;
 };
 
-/** Dépenses réelles du mois regroupées par catégorie, la plus forte d'abord. */
-export const expensesByCategory = (operations, categories, currency) => {
-  const totals = new Map();
-  operations
-    .filter(
-      (operation) =>
-        operation.type === "DEPENSE" && operation.currency === currency
-    )
-    .forEach((operation) => {
-      totals.set(
-        operation.categoryId,
-        (totals.get(operation.categoryId) ?? 0) + toCents(operation.amount)
-      );
-    });
-  const byId = new Map(categories.map((category) => [category.id, category]));
+/** Adapte l'agrégat serveur sans recalculer la répartition des opérations. */
+export const homeExpenseRows = (analytics, categories) => {
   const ranks = paletteRanks(categories);
-  const rows = [...totals.entries()]
-    .map(([id, cents]) => ({
-      id,
-      name: byId.get(id)?.name ?? "Autre catégorie",
-      color: byId.get(id)?.color ?? null,
-      icon: byId.get(id)?.icon ?? null,
-      paletteIndex: paletteIndexOf(ranks, id),
-      cents,
-    }))
-    .sort((left, right) => right.cents - left.cents || left.id - right.id);
-  const largest = rows[0]?.cents ?? 0;
-  return rows.map(({ cents, ...row }) => ({
-    ...row,
-    amount: toAmount(cents),
-    share: cents / largest,
+  const { buckets } = withCategoryLabels(
+    analytics,
+    indexCategories(categories)
+  );
+  const rows = buckets.filter(({ expense }) => toCents(expense) > 0);
+  const total = rows.reduce((sum, { expense }) => sum + toCents(expense), 0);
+  return rows.map(({ key, label, color, icon, emoji, expense }) => ({
+    id: key === "direct" ? key : Number(key),
+    name: label ?? "Autre catégorie",
+    color,
+    icon: icon ?? null,
+    emoji: emoji ?? null,
+    paletteIndex: paletteIndexOf(ranks, Number(key)),
+    amount: expense,
+    share: toCents(expense) / total,
   }));
 };
 

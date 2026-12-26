@@ -45,7 +45,8 @@ const OccurrenceItem = ({ occurrence, disabled, onRealize, onCancel }) => (
         type="button"
         className="monthly-event-button"
         disabled={disabled}
-        onClick={() => onRealize(occurrence)}
+        onClick={(event) => onRealize(occurrence, event.currentTarget)}
+        aria-haspopup="dialog"
         aria-label={`Convertir ${occurrence.title} du ${longDate(
           occurrence.occurrenceDate
         )} en opération`}

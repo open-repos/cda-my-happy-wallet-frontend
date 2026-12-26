@@ -29,6 +29,11 @@ vi.mock("../../src/js/services/budgetService", () => ({
   budgetService: { getSummary: vi.fn(), listPending: vi.fn() },
   budgetErrorCode: vi.fn(),
 }));
+vi.mock("../../src/js/services/analyticsService", () => ({
+  analyticsService: {
+    operations: vi.fn().mockResolvedValue({ groupBy: "category", buckets: [] }),
+  },
+}));
 vi.mock("../../src/js/services/oneOffOperationsService", () => ({
   oneOffOperationsService: {
     listAllCategories: vi.fn().mockResolvedValue([]),

@@ -8,13 +8,14 @@ ECharts.
 
 ## Choix
 
-| Contrôle          | Valeurs                                                         |
-| ----------------- | --------------------------------------------------------------- |
-| Indicateur        | Dépenses (`kind=DEPENSE`), Entrées (`kind=ENTREE`), Solde net   |
-| Regrouper par     | Jour, Semaine, Mois, Année, Catégorie, Type d'opération         |
-| Ventiler          | Aucune, Par catégorie, Par type (regroupements temporels seuls) |
-| Type de graphique | selon le regroupement, voir ci-dessous                          |
-| Période           | Ce mois, 3 ou 12 derniers mois, Année civile, Personnalisée     |
+| Contrôle              | Valeurs                                                         |
+| --------------------- | --------------------------------------------------------------- |
+| Indicateur            | Dépenses (`kind=DEPENSE`), Entrées (`kind=ENTREE`), Solde net   |
+| Regrouper par         | Jour, Semaine, Mois, Année, Catégorie, Type d'opération         |
+| Catégorie à détailler | Toutes les catégories ou une catégorie principale               |
+| Ventiler              | Aucune, Par catégorie, Par type (regroupements temporels seuls) |
+| Type de graphique     | selon le regroupement, voir ci-dessous                          |
+| Période               | Ce mois, 3 ou 12 derniers mois, Année civile, Personnalisée     |
 
 Types proposés :
 
@@ -24,10 +25,17 @@ Types proposés :
   solde net, qui peut être négatif.
 
 Les choix sont dans l'URL (`metric`, `groupBy`, `splitBy`, `chart`,
-`period`, `from`, `to`) : un lien partagé ou le retour arrière restaurent la
+`period`, `from`, `to`, `parentCategoryId`) : un lien partagé ou le retour arrière restaurent la
 vue. Une valeur invalide ou incompatible prend sa valeur par défaut (dépenses
 du mois par catégorie, en secteurs). Les presets couvrent des mois complets et
 la date du jour suit l'horloge `Europe/Paris`.
+
+Le sélecteur natif « Catégorie à détailler » apparaît dans le regroupement
+par catégorie. Il conserve l'indicateur, les dates et le type de graphique.
+L'API agrège les montants par catégorie principale en vue globale et par
+sous-catégorie dans le détail, avec « Sans sous-catégorie » pour les opérations
+affectées directement au parent. Le graphique et le tableau partagent ces
+montants. Une ligne enfant affiche son chemin et son visuel.
 
 ## Bornes et états
 
