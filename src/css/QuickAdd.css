@@ -140,6 +140,9 @@
     );
   }
   .quick-add-root .protected-layout {
+    /* Keep absolutely positioned live regions and hidden labels in this
+       scrollport. Otherwise they make the document scrollable behind dialogs. */
+    position: relative;
     flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;

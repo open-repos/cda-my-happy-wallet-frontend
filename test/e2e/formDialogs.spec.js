@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import { prepareProtectedPage } from "../visual/fixtures.mjs";
 
@@ -293,9 +294,7 @@ for (const [path, triggerName, choice, submit] of [
     await expect
       .poll(() => layout.evaluate((el) => el.clientHeight), { timeout: 10_000 })
       .toBe(initialHeight);
-    if (!submit) {
-      expect(await layout.evaluate((el) => el.scrollTop)).toBe(scrollBefore);
-    }
+    expect(await layout.evaluate((el) => el.scrollTop)).toBe(scrollBefore);
     await expect
       .poll(() =>
         layout.evaluate((el) => {
@@ -371,6 +370,9 @@ test("iPhone-width conversion stays above the keyboard without scrolling the cal
   await save.click();
   await expect(dialog).toBeHidden();
   await page.evaluate(() => window.setKeyboardViewport(844));
+  // The fixture returns the same occurrence after the successful refresh.
+  await expect(trigger).toBeFocused();
+  expect(await calendarScroll()).toBe(scrollBefore);
   expect(writes).toEqual([
     expect.objectContaining({ amount: "40.00" }),
     expect.objectContaining({ amount: "40.00" }),
@@ -380,4 +382,115 @@ test("iPhone-width conversion stays above the keyboard without scrolling the cal
       .getByRole("status")
       .filter({ hasText: "Événement converti en opération." })
   ).toHaveCount(1);
+});
+
+test("the entire calendar remains reachable when the keyboard pans the document", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await keyboardViewport(page, 390);
+  await page.clock.setFixedTime(new Date("2026-10-27T10:00:00Z"));
+  await prepareProtectedPage(page);
+  await page.addInitScript(() =>
+    localStorage.setItem("mhw.calendar.mode", "forecast")
+  );
+  await page.goto("/calendrier");
+  await expect(page.locator(".budget-calendar__theoretical")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Convertir Assurance / })
+  ).toBeVisible();
+  const layout = page.locator(".protected-layout");
+  const days = page.locator(".budget-day");
+  await expect(days).toHaveCount(42);
+  const trigger = page.locator(".quick-add-fab");
+  const dialog = page.getByRole("dialog", { name: "Création au budget" });
+  // The Web visual workflow publishes this subdirectory as synthetic evidence.
+  const capture = (stage) =>
+    page.screenshot({
+      path: join(
+        test.info().project.outputDir,
+        "web-visual",
+        test.info().project.name,
+        `calendar-${stage}.png`
+      ),
+    });
+  const geometry = () =>
+    layout.evaluate((el) => ({
+      scroll: el.scrollTop,
+      top: el.getBoundingClientRect().top,
+      height: el.clientHeight,
+      documentScroll: window.scrollY,
+      overflow: getComputedStyle(el).overflowY,
+      html: document.documentElement.style.overflow,
+      body: document.body.style.overflow,
+    }));
+  for (const [scrolled, hideFirst] of [
+    [false, false],
+    [true, false],
+    [true, true],
+  ]) {
+    if (scrolled)
+      await days.first().evaluate((day) => {
+        const container = day.closest(".protected-layout");
+        container.scrollTop +=
+          day.getBoundingClientRect().bottom - innerHeight + 8;
+      });
+    const before = await geometry();
+    const record = scrolled && !hideFirst;
+    if (record) await capture("before");
+    await trigger.click();
+    await page
+      .getByRole("button", { name: /^Dépense Opération réelle/ })
+      .click();
+    const amount = dialog.locator("input[name=amount]");
+    await amount.fill("12,50");
+    await page.evaluate(() => window.setKeyboardViewport(380, 24));
+    await assertAboveKeyboard(amount);
+    // Model a browser revealing the focused field. Even overflow:hidden
+    // permits programmatic scrolling when the document has excess height.
+    await page.evaluate(() =>
+      window.scrollBy(0, innerHeight - visualViewport.height)
+    );
+    if (record) await capture("simulated-keyboard");
+    if (hideFirst) {
+      await amount.blur();
+      await page.evaluate(() => window.setKeyboardViewport(844));
+      await expect(dialog).toHaveCSS("height", "844px");
+    }
+    await dialog.getByRole("button", { name: "Annuler", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    if (!hideFirst) await page.evaluate(() => window.setKeyboardViewport(844));
+    await expect(trigger).toBeFocused();
+    await expect(page.locator("[inert]")).toHaveCount(0);
+    if (record) await capture("closed");
+    expect(await geometry()).toEqual({
+      ...before,
+      overflow: "auto",
+      height: 844,
+      top: 0,
+      documentScroll: 0,
+    });
+    expect(
+      await page.evaluate(() => document.scrollingElement.scrollHeight)
+    ).toBeLessThanOrEqual(845);
+  }
+  // Bring the last row into the lower half of the scrollport. A DOM
+  // visibility check alone also passes for clipped, offscreen buttons.
+  const day = days.last();
+  const before = await geometry();
+  await day.evaluate((el) => {
+    const scroller = el.closest(".protected-layout");
+    scroller.scrollTop += el.getBoundingClientRect().top - innerHeight * 0.7;
+  });
+  expect((await geometry()).scroll).toBeGreaterThan(before.scroll);
+  await expect(day).toBeInViewport({ ratio: 1 });
+  await capture("last-week");
+  expect(
+    await day.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return el.contains(
+        document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+      );
+    })
+  ).toBe(true);
 });
