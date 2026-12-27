@@ -276,6 +276,33 @@ describe("useBudgetCalendar", () => {
     }
   );
 
+  it("keeps the calendar and its triggers mounted until the write refresh settles", async () => {
+    const result = mount();
+    await loaded(result);
+    let resolve;
+    const pending = new Promise((done) => {
+      resolve = done;
+    });
+    budgetService.getSummary.mockReturnValueOnce(pending.then(() => summary));
+    operations.listAllOperations.mockReturnValueOnce(pending.then(() => []));
+
+    let saving;
+    await act(async () => {
+      saving = result.current.createOperation(row);
+    });
+    expect(operations.listAllOperations).toHaveBeenCalledTimes(2);
+    expect(result.current.summaryStatus).toBe("success");
+    expect(result.current.summary).toEqual(summary);
+    expect(result.current.operationsStatus).toBe("success");
+    expect(result.current.operations).toEqual([row]);
+
+    await act(async () => {
+      resolve();
+      await saving;
+    });
+    expect(result.current.operations).toEqual([]);
+  });
+
   it("reports a saved operation even if the refreshed summary fails", async () => {
     const result = mount();
     await loaded(result);
