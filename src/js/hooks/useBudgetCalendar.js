@@ -53,12 +53,14 @@ export const useBudgetCalendar = (month, selectedDate) => {
   const [mutationStatus, setMutationStatus] = useState("idle");
   const [message, setMessage] = useState({ tone: "info", text: "" });
 
-  const loadMonth = useCallback(async () => {
+  const loadMonth = useCallback(async (mode) => {
     if (activeKey.current !== queryKey) return false;
     const request = ++latestSummary.current;
     setSummaryKey(queryKey);
-    setSummaryStatus("loading");
-    setSummary(null);
+    if (mode !== "refresh") {
+      setSummaryStatus("loading");
+      setSummary(null);
+    }
     try {
       const [nextSummary, nextPending, nextCategories] = await Promise.all([
         budgetService
@@ -84,18 +86,21 @@ export const useBudgetCalendar = (month, selectedDate) => {
     } catch {
       if (request !== latestSummary.current || activeKey.current !== queryKey)
         return false;
+      setSummary(null);
       setSummaryStatus("error");
       return false;
     }
   }, [month, scenario, queryKey]);
 
-  const loadOperations = useCallback(async () => {
+  const loadOperations = useCallback(async (mode) => {
     if (activeKey.current !== queryKey) return false;
     const request = ++latestOperations.current;
     setContentKey(queryKey);
-    setOperationsStatus("loading");
-    setContent([]);
-    setOperations([]);
+    if (mode !== "refresh") {
+      setOperationsStatus("loading");
+      setContent([]);
+      setOperations([]);
+    }
     try {
       const [nextOperations, occurrences, resolutions] = await Promise.all([
         oneOffOperationsService.listAllOperations({
@@ -128,13 +133,17 @@ export const useBudgetCalendar = (month, selectedDate) => {
         activeKey.current !== queryKey
       )
         return false;
+      setContent([]);
+      setOperations([]);
       setOperationsStatus("error");
       return false;
     }
   }, [month, queryKey]);
 
+  // A write re-reads the current month. Removing the summary and rows in
+  // the meantime clamps the scroll position and detaches the dialog trigger.
   const refreshViews = useRefreshViews(() =>
-    Promise.all([loadMonth(), loadOperations()])
+    Promise.all([loadMonth("refresh"), loadOperations("refresh")])
   );
   const feedback = useMutationFeedback(refreshViews);
   const writing = useRef(false);

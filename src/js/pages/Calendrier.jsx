@@ -165,10 +165,10 @@ function Calendrier() {
           trigger.focus({ preventScroll: true });
           return;
         }
-        (
-          document.querySelector('.budget-day[aria-pressed="true"]') ??
-          document.querySelector(".budget-calendar__quick-add button")
-        )?.focus();
+        // A realized occurrence disappears from the list on refresh.
+        document
+          .getElementById("budget-events-title")
+          ?.focus({ preventScroll: true });
       });
     formWasOpen.current = Boolean(visibleForm);
   }, [visibleForm]);
@@ -439,7 +439,7 @@ function Calendrier() {
           className="monthly-calendar-day budget-events"
           aria-labelledby="budget-events-title"
         >
-          <h2 id="budget-events-title">
+          <h2 id="budget-events-title" tabIndex={-1}>
             {selectedDate
               ? `Éléments du ${longDate(selectedDate)}`
               : `Éléments de ${monthLabel(month)}`}
