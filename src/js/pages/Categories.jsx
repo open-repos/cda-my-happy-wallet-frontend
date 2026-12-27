@@ -1,13 +1,17 @@
 import { MutationMessage } from "../components/Notifications/MutationMessage";
 import { ActionButton } from "../components/Actions/ActionButton";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { LiveMessage } from "../components/LiveMessage";
 import { useAnnouncesLoading } from "../hooks/useAnnouncesLoading";
-import addIcon from "../../assets/icons/add.svg";
 import { CategoryForm } from "../components/Categories/CategoryForm";
 import { CategoryMark } from "../components/Categories/CategoryLabel";
 import { useCategories } from "../hooks/useCategories";
+import {
+  categoriesInTreeOrder,
+  categoryPath,
+  indexCategories,
+} from "../utils/categoryHierarchy";
 import "../../css/Operations.css";
 import "../../css/Categories.css";
 
@@ -15,6 +19,14 @@ function Categories() {
   const [editedCategory, setEditedCategory] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const state = useCategories();
+  const byId = useMemo(
+    () => indexCategories(state.categories),
+    [state.categories]
+  );
+  const categories = useMemo(
+    () => categoriesInTreeOrder(state.categories, byId),
+    [state.categories, byId]
+  );
   // Une seule liste sans filtre : les commandes ne changent pas sa clé.
   const announcesLoading = useAnnouncesLoading(state.status, "categories");
   const isError = state.status === "error" || state.mutationStatus === "error";
@@ -101,6 +113,7 @@ function Categories() {
         <CategoryForm
           key={editedCategory?.id || "new"}
           category={editedCategory}
+          categories={state.categories}
           isSaving={state.mutationStatus === "loading"}
           onCancel={closeForm}
           onSave={save}
@@ -156,11 +169,18 @@ function Categories() {
             className="categories-list"
             aria-labelledby="categories-list-title"
           >
-            {state.categories.map((category) => (
-              <li key={category.id} className="categories-list__item">
+            {categories.map((category) => (
+              <li
+                key={category.id}
+                className={`categories-list__item${
+                  byId.has(category.parentId)
+                    ? " categories-list__item--child"
+                    : ""
+                }`}
+              >
                 <CategoryMark category={category} />
                 <span className="categories-list__name">
-                  {category.name}
+                  {categoryPath(category, byId)}
                   {!category.color && (
                     <span className="categories-list__hint">Sans couleur</span>
                   )}
@@ -170,7 +190,7 @@ function Categories() {
                   type="button"
                   className="one-off-button one-off-button--secondary"
                   onClick={(event) => openEdit(category, event)}
-                  aria-label={`Modifier ${category.name}`}
+                  aria-label={`Modifier ${categoryPath(category, byId)}`}
                 >
                   Modifier
                 </ActionButton>

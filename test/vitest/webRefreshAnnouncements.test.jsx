@@ -23,6 +23,7 @@ import {
   useSimulation,
 } from "../../src/js/components/Simulation/SimulationContext";
 import { categoryService } from "../../src/js/services/categoryService";
+import { analyticsService } from "../../src/js/services/analyticsService";
 import { oneOffOperationsService as operations } from "../../src/js/services/oneOffOperationsService";
 import { budgetForecastService } from "../../src/js/services/budgetForecastService";
 import { budgetService } from "../../src/js/services/budgetService";
@@ -48,6 +49,11 @@ vi.mock("../../src/js/services/categoryService", () => ({
   categoryService: { listAll: vi.fn(), create: vi.fn() },
   categoryErrorCode: () => null,
 }));
+vi.mock("../../src/js/services/analyticsService", () => ({
+  analyticsService: { operations: vi.fn() },
+}));
+const noExpenses = { groupBy: "category", buckets: [] };
+
 vi.mock("../../src/js/services/oneOffOperationsService", () => ({
   oneOffOperationsService: {
     listOperations: vi.fn(),
@@ -174,7 +180,9 @@ const startHome = async () => {
   budgetService.getSummary.mockReturnValueOnce(
     gate.promise.then(() => summary())
   );
-  operations.listAllOperations.mockReturnValueOnce(gate.promise.then(() => []));
+  analyticsService.operations.mockReturnValueOnce(
+    gate.promise.then(() => noExpenses)
+  );
   goalsService.listAllGoals.mockReturnValueOnce(gate.promise.then(() => []));
   const view = render(wrap(<Home />));
   const regions = captureLiveRegions();
@@ -207,6 +215,7 @@ beforeEach(() => {
   operations.listOperations.mockResolvedValue(page);
   operations.listAllCategories.mockResolvedValue(categories);
   operations.listAllOperations.mockResolvedValue([]);
+  analyticsService.operations.mockResolvedValue(noExpenses);
   operations.createOperation.mockResolvedValue(operation);
   budgetForecastService.forecast.mockResolvedValue(budgetForecast());
   budgetService.getSummary.mockImplementation(async (month) => summary(month));
@@ -387,7 +396,7 @@ describe("annonces indépendantes de l’accueil, vrais hooks #221", () => {
     await act(async () => refresh.resolve(summary()));
     await settledHome();
     for (const [section, service, value] of [
-      ["expenses", operations.listAllOperations, []],
+      ["expenses", analyticsService.operations, noExpenses],
       ["goals", goalsService.listAllGoals, []],
     ]) {
       const gate = deferred();
@@ -412,8 +421,8 @@ describe("annonces indépendantes de l’accueil, vrais hooks #221", () => {
     budgetService.getSummary.mockReturnValueOnce(
       next.promise.then(() => summary("2026-11"))
     );
-    operations.listAllOperations.mockReturnValueOnce(
-      next.promise.then(() => [])
+    analyticsService.operations.mockReturnValueOnce(
+      next.promise.then(() => noExpenses)
     );
     view.rerender(wrap(<Home month="2026-11" />));
     await expectAnnouncedIn(regions, "status", "Chargement du reste à vivre…");
@@ -445,7 +454,7 @@ describe("annonces indépendantes de l’accueil, vrais hooks #221", () => {
         serviceName === "summary"
           ? budgetService.getSummary
           : serviceName === "expenses"
-          ? operations.listAllOperations
+          ? analyticsService.operations
           : goalsService.listAllGoals;
       const refresh = deferred();
       service.mockReturnValueOnce(refresh.promise);
@@ -471,9 +480,13 @@ describe("annonces indépendantes de l’accueil, vrais hooks #221", () => {
           ? "Chargement des dépenses…"
           : "Chargement des objectifs…"
       );
-      await act(async () =>
-        retry.resolve(section === "summary" ? summary() : [])
-      );
+      const result =
+        section === "summary"
+          ? summary()
+          : section === "expenses"
+          ? noExpenses
+          : [];
+      await act(async () => retry.resolve(result));
       await settledHome();
     });
 });

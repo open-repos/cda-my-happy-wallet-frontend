@@ -276,3 +276,47 @@
     font-size: var(--ds-primitive-font-size-2xl);
   }
 }
+
+.home-budget__category-choice {
+  display: grid;
+  gap: var(--ds-primitive-space-2);
+  margin-block-end: var(--ds-primitive-space-3);
+}
+
+.home-budget__category-choice label {
+  margin: 0;
+  color: var(--ds-color-text-secondary);
+  font-weight: var(--ds-primitive-font-weight-semibold);
+}
+
+.home-budget__category-choice select {
+  width: 100%;
+  min-height: var(--ds-size-control-min-height);
+  padding-inline: var(--ds-primitive-space-3);
+  border: var(--ds-border-width-default) solid var(--ds-color-field-border);
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-color-field-background);
+  color: var(--ds-color-field-text);
+  font: inherit;
+}
+
+.home-budget__expense-detail {
+  display: grid;
+  gap: var(--ds-primitive-space-2);
+  margin: var(--ds-primitive-space-3) 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.home-budget__expense-detail li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ds-primitive-space-2);
+}
+
+.home-budget__expense-swatch {
+  flex: 0 0 0.75rem;
+  height: 0.75rem;
+  border-radius: 50%;
+}

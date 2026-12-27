@@ -158,6 +158,11 @@ div.analytics__state {
   white-space: nowrap;
 }
 
+.analytics-table--category th[scope="row"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .analytics-table td {
   text-align: right;
 }

@@ -9,17 +9,25 @@ import { paletteRanks } from "../utils/categoryPalette";
  * reste `null` et les graphiques suivent l'ordre d'affichage.
  */
 export const useCategoryRanks = () => {
-  const [state, setState] = useState({ ranks: null, settled: false });
+  const [state, setState] = useState({
+    ranks: null,
+    categories: [],
+    settled: false,
+  });
   useEffect(() => {
     let active = true;
     categoryService
       .listAll()
       .then((categories) => {
         if (active)
-          setState({ ranks: paletteRanks(categories), settled: true });
+          setState({
+            ranks: paletteRanks(categories),
+            categories,
+            settled: true,
+          });
       })
       .catch(() => {
-        if (active) setState({ ranks: null, settled: true });
+        if (active) setState({ ranks: null, categories: [], settled: true });
       });
     return () => {
       active = false;

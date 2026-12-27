@@ -307,3 +307,77 @@ for (const [path, triggerName, choice, submit] of [
     expect(writes).toBe(submit ? 1 : 0);
   });
 }
+
+test("iPhone-width conversion stays above the keyboard without scrolling the calendar", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await keyboardViewport(page, 390);
+  await page.clock.setFixedTime(new Date("2026-10-27T10:00:00Z"));
+  await prepareProtectedPage(page);
+  const writes = [];
+  await page.route(
+    /\/v1\/event-occurrences\/8\/2026-10-20\/realize$/,
+    (route) => {
+      writes.push(route.request().postDataJSON());
+      if (writes.length === 1) return route.fulfill({ status: 422 });
+      return route.fulfill({ status: 204 });
+    }
+  );
+  await page.goto("/calendrier");
+  const layout = page.locator(".protected-layout");
+  const trigger = page.getByRole("button", { name: /^Convertir Assurance / });
+  await trigger.scrollIntoViewIfNeeded();
+  const calendarScroll = () => layout.evaluate((el) => el.scrollTop);
+  const scrollBefore = await calendarScroll();
+  // A tap on an iPhone does not necessarily give the button focus.
+  await trigger.evaluate((button) => button.click());
+  const dialog = page.getByRole("dialog", { name: "Convertir en opération" });
+  const title = dialog.getByLabel("Titre", { exact: true });
+  await expect(
+    dialog.getByRole("button", { name: "Fermer le formulaire" })
+  ).toBeFocused();
+  await expect(title).toHaveValue("Assurance");
+
+  await title.fill("Assurance constatée");
+  await page.evaluate(() => window.setKeyboardViewport(380, 24));
+  await assertAboveKeyboard(title);
+  expect(await calendarScroll()).toBe(scrollBefore);
+  await page.screenshot({
+    clip: { x: 0, y: 24, width: 390, height: 380 },
+    path: test.info().outputPath("conversion-clavier.png"),
+  });
+
+  await dialog.getByRole("button", { name: "Annuler", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await page.evaluate(() => window.setKeyboardViewport(844));
+  await expect(trigger).toBeFocused();
+  expect(await calendarScroll()).toBe(scrollBefore);
+  expect(writes).toEqual([]);
+
+  await trigger.click();
+  const amount = dialog.getByLabel(/^Montant/);
+  await amount.fill("120 ÷ 3");
+  await page.evaluate(() => window.setKeyboardViewport(380, 24));
+  await assertAboveKeyboard(amount);
+  const save = dialog.getByRole("button", { name: "Enregistrer l’opération" });
+  await save.click();
+  await expect(
+    dialog.getByRole("alert").filter({ hasText: "L’enregistrement a échoué" })
+  ).toHaveCount(1);
+  await expect(amount).toHaveValue("120 ÷ 3");
+  expect(writes).toEqual([expect.objectContaining({ amount: "40.00" })]);
+
+  await save.click();
+  await expect(dialog).toBeHidden();
+  await page.evaluate(() => window.setKeyboardViewport(844));
+  expect(writes).toEqual([
+    expect.objectContaining({ amount: "40.00" }),
+    expect.objectContaining({ amount: "40.00" }),
+  ]);
+  await expect(
+    page
+      .getByRole("status")
+      .filter({ hasText: "Événement converti en opération." })
+  ).toHaveCount(1);
+});

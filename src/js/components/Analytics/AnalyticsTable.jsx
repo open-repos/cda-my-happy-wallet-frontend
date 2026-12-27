@@ -1,4 +1,5 @@
 import React from "react";
+import { CategoryMark } from "../Categories/CategoryLabel";
 import { formatMoney } from "../BudgetCalendar/budgetFormat";
 import { GROUPINGS, METRICS, bucketLabel } from "../../utils/analyticsExplorer";
 
@@ -21,7 +22,11 @@ export const AnalyticsTable = ({ data, metric, slices = null }) => {
   const money = (totals) => formatMoney(totals[metric], data.currency);
   return (
     <div
-      className="analytics-table"
+      className={
+        data.groupBy === "category"
+          ? "analytics-table analytics-table--category"
+          : "analytics-table"
+      }
       role="region"
       aria-labelledby="analytics-table-caption"
       tabIndex={0}
@@ -36,6 +41,11 @@ export const AnalyticsTable = ({ data, metric, slices = null }) => {
             <th scope="col">{labelOf(GROUPINGS, data.groupBy)}</th>
             {series.map((serie) => (
               <th scope="col" key={serie.key}>
+                {(serie.emoji || serie.icon) && (
+                  <>
+                    <CategoryMark category={serie} />{" "}
+                  </>
+                )}
                 {bucketLabel(serie, data.splitBy)}
               </th>
             ))}
@@ -58,6 +68,11 @@ export const AnalyticsTable = ({ data, metric, slices = null }) => {
                     }}
                     aria-hidden="true"
                   />
+                )}
+                {(bucket.emoji || bucket.icon) && (
+                  <>
+                    <CategoryMark category={bucket} />{" "}
+                  </>
                 )}
                 {bucketLabel(bucket, data.groupBy)}
               </th>

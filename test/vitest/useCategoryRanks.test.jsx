@@ -41,7 +41,11 @@ describe("category palette ranks (#172)", () => {
   it("loads the ranks once, and settles without ranks when loading fails", async () => {
     categoryService.listAll.mockResolvedValueOnce(categories);
     const { result, rerender } = renderHook(() => useCategoryRanks());
-    expect(result.current).toEqual({ ranks: null, settled: false });
+    expect(result.current).toEqual({
+      ranks: null,
+      categories: [],
+      settled: false,
+    });
     await waitFor(() => expect(result.current.settled).toBe(true));
     expect(result.current.ranks.get(5)).toBe(1);
     rerender();

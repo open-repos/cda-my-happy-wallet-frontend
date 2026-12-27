@@ -9,15 +9,18 @@ la liste des opérations (« Gérer les catégories »).
 
 `GET /v1/operation-categories` (toutes les pages), `POST`, `PUT /{id}` et
 `DELETE /{id}`, contrat backend `docs/one-off-operation-api.md` et
-`docs/operation-category-icons.md`. Les corps envoyés ne contiennent que `name`
-, `color` et `icon` (`style:nom` ou `null`); un appel sans `icon` laisse
-l'icône inchangée côté backend. Après toute
-écriture, la liste est rechargée. Les formulaires d'opération et le calendrier
-relisent les catégories à leur ouverture et reflètent donc les changements.
+`docs/operation-category-icons.md`. Le formulaire envoie `name`, `color`
+et les champs optionnels modifiés `parentId`, `icon` et `emoji`. Après
+chaque écriture, la liste est rechargée. Le backend installe le catalogue
+de départ et préserve les identifiants des catégories déjà présentes au
+même emplacement. Les formulaires d'opération et le calendrier relisent
+le catalogue à leur ouverture.
 
 ## Affichage
 
-- Liste triée par l'API : pastille de couleur bordée, nom, mention « Sans
+- Catégories principales suivies de leurs sous-catégories. Le nom accessible
+  du bouton de modification inclut le chemin de la sous-catégorie. La liste
+  affiche le visuel, le nom, la mention « Sans
   couleur » et pastille hachurée lorsqu'aucune couleur n'est choisie, bouton
   « Modifier <nom> ».
 - États chargement, erreur avec « Réessayer », première catégorie et succès;
@@ -27,6 +30,9 @@ relisent les catégories à leur ouverture et reflètent donc les changements.
 
 - Nom de 2 à 50 caractères après suppression des espaces, erreur reliée au
   champ par `aria-describedby`.
+- Le sélecteur « Catégorie parente » propose les catégories principales et
+  « Aucune — catégorie principale ». Un parent qui a des enfants reste
+  principal.
 - Couleur : « Sans couleur », huit couleurs tirées des primitives de
   `design-tokens/tokens.json` (`CATEGORY_PALETTE`), ou « Autre couleur » avec
   un sélecteur natif. Une couleur existante hors palette est présélectionnée
@@ -42,12 +48,18 @@ relisent les catégories à leur ouverture et reflètent donc les changements.
   n'est lisible que sur cette surface, en clair comme en sombre. La bordure
   d'un champ invalide prend le rôle danger.
 
-## Icône (#131)
+## Visuel
+
+- Les modes « Icône », « Emoji » et « Sans icône » sont proposés pour les
+  catégories principales et leurs enfants. Le champ emoji accepte une saisie
+  ou un collage, avec aperçu et validation d'un seul emoji complet, y compris
+  un emoji composé. L'emoji enregistré remplace visuellement l'icône et reste
+  décoratif à côté du nom.
 
 - Le formulaire propose une icône Font Awesome 6 Free facultative : recherche
   par mot-clé français (« courses », « santé », « café »…) ou par nom Font
   Awesome, suggestions budgétaires avant toute saisie, aperçu dans la couleur
-  choisie et « Sans icône » pour revenir à la pastille. Les options sont des
+  choisie. Les options sont des
   boutons radio natifs (flèches pour parcourir); 48 résultats au plus,
   l'icône actuelle reste toujours visible.
 - L'icône, dessinée dans la couleur de la catégorie (couleur de texte

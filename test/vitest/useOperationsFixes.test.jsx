@@ -1,5 +1,5 @@
 import React from "react";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useOperationsFixes } from "../../src/js/hooks/useOperationsFixes";
 
@@ -19,21 +19,26 @@ vi.mock("../../src/js/slices/operationsFixes/operationsFixesSlice", () => ({
 }));
 
 const HookHarness = () => {
-  const { isEmptyOpFixe, isLoading } = useOperationsFixes();
+  const { hasFixedOperations, fixedOperationsSettled } = useOperationsFixes();
   return (
     <output>
-      {isLoading ? "loading" : "loaded"}:{isEmptyOpFixe ? "empty" : "ready"}
+      {fixedOperationsSettled ? "loaded" : "loading"}:
+      {hasFixedOperations ? "ready" : "empty"}
     </output>
   );
 };
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
+  mocks.dispatch.mockReset();
 });
 
 describe("useOperationsFixes", () => {
-  it("loads operations and exposes available data", async () => {
+  it("waits for the current reads even when fixed operations are cached", async () => {
+    const incomes = Promise.withResolvers();
+    mocks.dispatch
+      .mockResolvedValueOnce(undefined)
+      .mockReturnValueOnce(incomes.promise);
     mocks.state = {
       operationsFixes: {
         charges: { data: [{ id: 1 }], isError: false, isSuccess: true },
@@ -44,6 +49,8 @@ describe("useOperationsFixes", () => {
 
     render(<HookHarness />);
 
+    expect(screen.getByText("loading:empty")).toBeInTheDocument();
+    await act(async () => incomes.resolve());
     await waitFor(() => {
       expect(screen.getByText("loaded:ready")).toBeInTheDocument();
     });

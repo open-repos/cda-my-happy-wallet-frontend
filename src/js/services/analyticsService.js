@@ -16,6 +16,8 @@ const parseTotals = (totals) => {
     typeof totals?.key !== "string" ||
     !isOptionalText(totals.label) ||
     !isColor(totals.color) ||
+    (totals.icon !== undefined && !isOptionalText(totals.icon)) ||
+    (totals.emoji !== undefined && !isOptionalText(totals.emoji)) ||
     ![totals.income, totals.expense, totals.net].every(isAmount) ||
     !Number.isInteger(totals.count) ||
     totals.count < 0
@@ -30,6 +32,8 @@ const parseTotals = (totals) => {
     expense: totals.expense,
     net: totals.net,
     count: totals.count,
+    ...(totals.icon === undefined ? {} : { icon: totals.icon }),
+    ...(totals.emoji === undefined ? {} : { emoji: totals.emoji }),
   };
 };
 
@@ -48,7 +52,13 @@ export const parseAnalytics = (data) => {
     !/^[A-Z]{3}$/.test(data?.currency || "") ||
     typeof data?.groupBy !== "string" ||
     !Array.isArray(data?.buckets) ||
-    data.buckets.length > 500
+    data.buckets.length > 500 ||
+    (data.categoryLevel !== undefined &&
+      (data.groupBy !== "category" ||
+        !["parent", "subcategory"].includes(data.categoryLevel))) ||
+    (data.categoryLevel === "subcategory"
+      ? !Number.isInteger(data.parentCategoryId) || data.parentCategoryId <= 0
+      : data.parentCategoryId !== undefined)
   ) {
     invalid();
   }
@@ -59,6 +69,12 @@ export const parseAnalytics = (data) => {
     groupBy: data.groupBy,
     splitBy: data.splitBy ?? null,
     kind: data.kind ?? null,
+    ...(data.categoryLevel === undefined
+      ? {}
+      : { categoryLevel: data.categoryLevel }),
+    ...(data.parentCategoryId === undefined
+      ? {}
+      : { parentCategoryId: data.parentCategoryId }),
     buckets: data.buckets.map(parseBucket),
   };
 };
@@ -71,6 +87,7 @@ const KNOWN_CODES = new Set([
 /** Code métier stable de `error.details.code`, ou `null`. */
 export const analyticsErrorCode = (error) => {
   const code = error?.response?.data?.error?.details?.code;
+  if (error?.response?.status === 404) return "ANALYTICS_PARENT_NOT_FOUND";
   return KNOWN_CODES.has(code) ? code : null;
 };
 

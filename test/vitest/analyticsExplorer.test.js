@@ -142,6 +142,30 @@ describe("rangeProblem", () => {
 });
 
 describe("toApiQuery", () => {
+  it("round-trips the selected parent and preserves the chart filters", () => {
+    const state = parse(
+      "groupBy=category&metric=expense&chart=bar&period=custom&from=2026-10-01&to=2026-10-31&parentCategoryId=10"
+    );
+    expect(parse(toSearchParams(state).toString())).toEqual(state);
+    expect(toApiQuery(state)).toEqual({
+      from: "2026-10-01",
+      to: "2026-10-31",
+      currency: "EUR",
+      groupBy: "category",
+      categoryLevel: "subcategory",
+      parentCategoryId: 10,
+      kind: "DEPENSE",
+    });
+    expect(
+      toApiQuery(parse("groupBy=category&parentCategoryId=2147483648"))
+    ).toMatchObject({
+      categoryLevel: "parent",
+    });
+    expect(
+      toApiQuery(parse("groupBy=month&parentCategoryId=10"))
+    ).not.toHaveProperty("parentCategoryId");
+  });
+
   it("maps the metric to the kind filter", () => {
     const state = parse(
       "metric=income&groupBy=week&splitBy=category&chart=line"

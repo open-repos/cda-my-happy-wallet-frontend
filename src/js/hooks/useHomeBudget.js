@@ -1,10 +1,12 @@
 import { useRefreshViews } from "./useRefreshViews";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { budgetService } from "../services/budgetService";
+import { analyticsService } from "../services/analyticsService";
 import { goalsService } from "../services/goalsService";
 import { oneOffOperationsService } from "../services/oneOffOperationsService";
 import { monthEnd } from "./useBudgetCalendar";
-import { expensesByCategory, goalsProgress } from "../utils/homeBudget";
+import { goalsProgress, homeExpenseRows } from "../utils/homeBudget";
+import { categoryLevelParams } from "../utils/analyticsExplorer";
 import { useSimulation } from "../components/Simulation/SimulationContext";
 
 export const HOME_CURRENCY = "EUR";
@@ -58,6 +60,40 @@ const useSection = (load, loadingKey) => {
   };
 };
 
+/** Répartition des dépenses du mois ou du parent sélectionné. */
+export const useHomeCategoryExpenses = (month = currentParisMonth()) => {
+  const [parentCategoryId, setParentCategoryId] = useState(null);
+  const loadExpenses = useCallback(async () => {
+    const [data, categories] = await Promise.all([
+      analyticsService.operations({
+        from: `${month}-01`,
+        to: monthEnd(month),
+        currency: HOME_CURRENCY,
+        groupBy: "category",
+        kind: "DEPENSE",
+        ...categoryLevelParams(parentCategoryId),
+      }),
+      oneOffOperationsService.listAllCategories(),
+    ]);
+    return {
+      rows: homeExpenseRows(data, categories),
+      parents: categories.filter((category) => category.parentId == null),
+    };
+  }, [month, parentCategoryId]);
+
+  const section = useSection(
+    loadExpenses,
+    `${month}:${HOME_CURRENCY}:${parentCategoryId ?? "parent"}`
+  );
+  return {
+    ...section,
+    data: section.data?.rows ?? null,
+    parents: section.data?.parents ?? [],
+    parentCategoryId,
+    setParentCategoryId,
+  };
+};
+
 /** Synthèse du mois courant, dépenses par catégorie et progression des objectifs. */
 export const useHomeBudget = (month = currentParisMonth()) => {
   const { scenario, revision } = useSimulation();
@@ -70,17 +106,6 @@ export const useHomeBudget = (month = currentParisMonth()) => {
       ),
     [month, scenario, revision]
   );
-  const loadExpenses = useCallback(async () => {
-    const [operations, categories] = await Promise.all([
-      oneOffOperationsService.listAllOperations({
-        from: `${month}-01`,
-        to: monthEnd(month),
-        currency: HOME_CURRENCY,
-      }),
-      oneOffOperationsService.listAllCategories(),
-    ]);
-    return expensesByCategory(operations, categories, HOME_CURRENCY);
-  }, [month]);
   const loadGoals = useCallback(
     async () => goalsProgress(await goalsService.listAllGoals(), HOME_CURRENCY),
     []
@@ -91,7 +116,7 @@ export const useHomeBudget = (month = currentParisMonth()) => {
     // Clés de vue indépendantes des callbacks et de revision : une
     // invalidation recharge le même bloc ; mois/scénario changent sa vue.
     summary: useSection(loadSummary, `${month}:${HOME_CURRENCY}:${scenario}`),
-    expenses: useSection(loadExpenses, `${month}:${HOME_CURRENCY}`),
+    expenses: useHomeCategoryExpenses(month),
     goals: useSection(loadGoals, HOME_CURRENCY),
   };
 };

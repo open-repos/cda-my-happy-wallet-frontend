@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { FilterCombobox } from "../Fields/FilterCombobox";
 import { RangeFilter, SelectFilter } from "../TableQuery/ColumnFilters";
 import { TableQueryPanel } from "../TableQuery/TableQueryPanel";
+import { categoryPath, indexCategories } from "../../utils/categoryHierarchy";
 import { createArrayOptionSource } from "../../utils/filterOptions";
 import { oneOffOperationsService } from "../../services/oneOffOperationsService";
 import {
@@ -45,10 +46,13 @@ export const useOperationTableQuery = ({
   const setFilters = (patch) =>
     onChange({ sort, filters: { ...filters, ...patch } });
   const setSort = (next) => onChange({ sort: next, filters });
-  const categoryOptions = useMemo(
-    () => categories.map((c) => ({ value: c.id, label: c.name })),
-    [categories]
-  );
+  const categoryOptions = useMemo(() => {
+    const byId = indexCategories(categories);
+    return categories.map((category) => ({
+      value: category.id,
+      label: categoryPath(category, byId),
+    }));
+  }, [categories]);
   const loadCategories = useMemo(
     () => createArrayOptionSource(categoryOptions),
     [categoryOptions]

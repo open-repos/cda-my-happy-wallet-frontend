@@ -1,6 +1,7 @@
 import React from "react";
 import { ChoiceSelect } from "../Fields/ChoiceSelect";
 import { CategoryLabel } from "./CategoryLabel";
+import { categoryPath, indexCategories } from "../../utils/categoryHierarchy";
 
 /** Domain adapter: existing category records and form change-event contract. */
 export const CategorySelect = ({
@@ -21,17 +22,21 @@ export const CategorySelect = ({
       name: "Catégorie indisponible",
       ...currentCategory,
     });
+  const byId = indexCategories(categories);
   return (
     <ChoiceSelect
       name="categoryId"
       aria-label="Catégorie"
       {...props}
       value={value}
-      options={choices.map((category) => ({
-        value: String(category.id),
-        label: category.name,
-        category,
-      }))}
+      options={choices.map((category) => {
+        const label = categoryPath(category, byId);
+        return {
+          value: String(category.id),
+          label,
+          category: { ...category, name: label },
+        };
+      })}
       renderOption={({ category }) => <CategoryLabel category={category} />}
     />
   );

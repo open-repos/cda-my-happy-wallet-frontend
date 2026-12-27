@@ -12,6 +12,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Categories from "../../src/js/pages/Categories";
 import { useCategories } from "../../src/js/hooks/useCategories";
 import { captureLiveRegions, expectAnnouncedIn } from "./liveRegions";
+import {
+  categoryPageWithHierarchy,
+  fuel,
+  transport,
+} from "../fixtures/categoryHierarchy.mjs";
 
 vi.mock("../../src/js/hooks/useCategories", () => ({
   useCategories: vi.fn(),
@@ -105,6 +110,86 @@ describe("Categories page", () => {
     expect(
       screen.getByRole("button", { name: "Modifier Alimentation" })
     ).toBeInTheDocument();
+  });
+
+  it("creates a subcategory with an accessible emoji field and keeps both Courses ids distinct", async () => {
+    useCategories.mockReturnValue({
+      ...successfulState,
+      categories: categoryPageWithHierarchy.data,
+    });
+    renderPage();
+    expect(
+      screen.getByRole("button", { name: "Modifier Courses", exact: true })
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Modifier Alimentation › Courses" })
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ajouter une catégorie" })
+    );
+    fireEvent.change(screen.getByLabelText("Nom"), {
+      target: { value: "Garage" },
+    });
+    const parent = screen.getByLabelText("Catégorie parente");
+    expect(
+      within(parent).queryByRole("option", { name: fuel.name })
+    ).toBeNull();
+    fireEvent.change(parent, { target: { value: String(transport.id) } });
+    fireEvent.click(screen.getByRole("radio", { name: "Emoji" }));
+    const emoji = screen.getByLabelText("Saisir ou coller un emoji");
+    fireEvent.change(emoji, { target: { value: "🚗🚲" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
+    expect(emoji).toHaveAccessibleDescription(
+      "Saisissez un seul emoji complet."
+    );
+    expect(emoji).toHaveFocus();
+    expect(actions.saveCategory).not.toHaveBeenCalled();
+
+    fireEvent.change(emoji, { target: { value: "👩🏽‍⚕️" } });
+    expect(
+      emoji.closest("fieldset").querySelector(".category-emoji")
+    ).toHaveTextContent("👩🏽‍⚕️");
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+    );
+    expect(actions.saveCategory).toHaveBeenCalledWith(null, {
+      name: "Garage",
+      color: null,
+      icon: null,
+      parentId: transport.id,
+      emoji: "👩🏽‍⚕️",
+    });
+  });
+
+  it("can move a child to the root and explicitly remove its saved visual", async () => {
+    useCategories.mockReturnValue({
+      ...successfulState,
+      categories: categoryPageWithHierarchy.data,
+    });
+    renderPage();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Modifier Transport › Carburant" })
+    );
+    expect(screen.getByLabelText("Catégorie parente")).toHaveValue(
+      String(transport.id)
+    );
+    expect(screen.getByLabelText("Saisir ou coller un emoji")).toHaveValue(
+      "⛽"
+    );
+    fireEvent.change(screen.getByLabelText("Catégorie parente"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Sans icône" }));
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }))
+    );
+    expect(actions.saveCategory).toHaveBeenCalledWith(fuel.id, {
+      name: "Carburant",
+      color: null,
+      parentId: null,
+      icon: null,
+      emoji: null,
+    });
   });
 
   it("renders loading, empty and recoverable error states", () => {
@@ -216,10 +301,9 @@ describe("Categories page", () => {
       target: { value: "Courses" },
     });
     fireEvent.click(screen.getByRole("radio", { name: "Vert" }));
+    expect(screen.getByRole("radio", { name: "Sans icône" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Icône", exact: true }));
     const icons = screen.getByRole("group", { name: "Icône" });
-    expect(
-      within(icons).getByRole("radio", { name: "Sans icône" })
-    ).toBeChecked();
 
     fireEvent.change(within(icons).getByLabelText("Rechercher une icône"), {
       target: { value: "courses" },
@@ -257,7 +341,7 @@ describe("Categories page", () => {
       await within(icons).findByRole("radio", { name: "heart pulse (plein)" })
     ).toBeChecked();
 
-    fireEvent.click(within(icons).getByRole("radio", { name: "Sans icône" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Sans icône" }));
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Enregistrer" }));
     });
@@ -265,6 +349,7 @@ describe("Categories page", () => {
       name: "Santé",
       color: null,
       icon: null,
+      emoji: null,
     });
   });
 
@@ -332,6 +417,7 @@ describe("Categories page", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Ajouter une catégorie" })
     );
+    fireEvent.click(screen.getByRole("radio", { name: "Icône", exact: true }));
     const search = screen.getByLabelText("Rechercher une icône");
     fireEvent.change(search, { target: { value: "santé" } });
     expect(await screen.findByText(/icônes? proposées?\./)).toBeInTheDocument();

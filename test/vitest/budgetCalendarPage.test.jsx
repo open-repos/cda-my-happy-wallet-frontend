@@ -1,4 +1,8 @@
 import { calendarContent } from "../../src/js/utils/calendarContent";
+import {
+  categoryPageWithHierarchy,
+  fuel,
+} from "../fixtures/categoryHierarchy.mjs";
 import React from "react";
 import {
   cleanup,
@@ -520,6 +524,29 @@ describe("budget calendar page", () => {
     expect(useBudgetCalendar).toHaveBeenLastCalledWith(month, `${month}-02`);
     fireEvent.click(screen.getByRole("button", { name: "Tout le mois" }));
     expect(useBudgetCalendar).toHaveBeenLastCalledWith(month, null);
+  });
+
+  it("converts an occurrence to a subcategory selected by its full path", async () => {
+    useBudgetCalendar.mockReturnValue(
+      state({ categories: categoryPageWithHierarchy.data })
+    );
+    render(<Calendrier />);
+    fireEvent.click(screen.getByRole("button", { name: /^Convertir Loyer/ }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Catégorie" }));
+    const option = await screen.findByRole("option", {
+      name: "Transport › Carburant",
+    });
+    expect(option.querySelector(".category-emoji")).toHaveTextContent("⛽");
+    fireEvent.click(option);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enregistrer l’opération" })
+    );
+    await vi.waitFor(() =>
+      expect(actions.realizeOccurrence).toHaveBeenCalledWith(
+        expect.objectContaining(occurrence),
+        expect.objectContaining({ categoryId: fuel.id })
+      )
+    );
   });
 
   it("converts an overdue occurrence with adjustable values, or cancels it", async () => {

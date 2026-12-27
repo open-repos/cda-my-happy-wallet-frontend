@@ -17,8 +17,10 @@ const errorMessages = {
   CATEGORY_NAME_CONFLICT:
     "Une catégorie porte déjà ce nom. Choisissez-en un autre.",
   CATEGORY_IN_USE:
-    "Cette catégorie est utilisée par des opérations : modifiez-les avant de la supprimer.",
+    "Cette catégorie est utilisée par des opérations ou contient des sous-catégories.",
   CATEGORY_NOT_FOUND: "Cette catégorie n’existe plus. La liste est actualisée.",
+  INVALID_CATEGORY_PARENT: "Choisissez une catégorie principale disponible.",
+  INVALID_CATEGORY_EMOJI: "Saisissez un seul emoji complet.",
   INVALID_CATEGORY_ICON:
     "Cette icône n’est plus disponible. Choisissez-en une autre ou « Sans icône ».",
 };

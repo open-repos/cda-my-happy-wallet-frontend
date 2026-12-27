@@ -60,13 +60,13 @@ const state = (overrides = {}) => ({
   month: "2026-10",
   summary: section(summary()),
   expenses: section([
-    { id: 5, name: "Loisirs", color: null, amount: "60.00", share: 1 },
+    { id: 5, name: "Loisirs", color: null, amount: "60.00", share: 0.584 },
     {
       id: 4,
       name: "Alimentation",
       color: "#55AA22",
       amount: "42.80",
-      share: 0.71,
+      share: 0.416,
     },
   ]),
   goals: section({
@@ -234,8 +234,8 @@ describe("Home reste à vivre", () => {
     const chart = screen.getByRole("list", { name: "Dépenses par catégorie" });
     const rows = within(chart).getAllByRole("listitem");
     expect(rows.map((row) => normalize(row.textContent))).toEqual([
-      "Loisirs : 60,00 €",
-      "Alimentation : 42,80 €",
+      "Loisirs : 60,00 € (58 %)",
+      "Alimentation : 42,80 € (42 %)",
     ]);
     const graph = screen.getByRole("img", {
       name: /Graphique des dépenses du mois par catégorie, 2 catégories/,

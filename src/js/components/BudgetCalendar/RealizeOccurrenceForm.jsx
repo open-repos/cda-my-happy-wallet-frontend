@@ -1,8 +1,8 @@
 import { AmountInput } from "../Fields/AmountInput";
 import { ActionButton } from "../Actions/ActionButton";
 import { CategorySelect } from "../Categories/CategorySelect";
-import { useFormFocus } from "../../hooks/useFormFocus";
-import React, { useEffect, useRef, useState } from "react";
+import { FormDialog } from "../Forms/FormDialog";
+import React, { useState } from "react";
 import { formatMoney, longDate } from "./budgetFormat";
 import {
   normalizeAmount,
@@ -18,6 +18,7 @@ export const RealizeOccurrenceForm = ({
   categories,
   defaultDate,
   isSaving,
+  feedback,
   onCancel,
   onSave,
 }) => {
@@ -28,8 +29,6 @@ export const RealizeOccurrenceForm = ({
     categoryId: categories[0] ? `${categories[0].id}` : "",
   });
   const [errors, setErrors] = useState({});
-  const titleRef = useRef(null);
-  useFormFocus(titleRef);
   const update = ({ target }) => {
     setValues((current) => ({
       ...current,
@@ -70,9 +69,11 @@ export const RealizeOccurrenceForm = ({
     "aria-describedby": errors[name] ? `realize-${name}-error` : undefined,
   });
   return (
-    <section
-      className="monthly-event-form-panel"
-      aria-labelledby="realize-title"
+    <FormDialog
+      labelledBy="realize-title"
+      closeLabel="Fermer la conversion"
+      busy={isSaving}
+      onClose={onCancel}
     >
       <div className="monthly-event-form-panel__header">
         <h2 id="realize-title">Convertir en opération</h2>
@@ -92,10 +93,11 @@ export const RealizeOccurrenceForm = ({
         {formatMoney(occurrence.amount, occurrence.currency)}. Ajustez les
         valeurs réellement constatées.
       </p>
+      {feedback}
       <form className="monthly-event-form" onSubmit={submit} noValidate>
         <label>
           Titre
-          <input ref={titleRef} {...field("title")} maxLength={50} />
+          <input {...field("title")} maxLength={50} />
           {errors.title && <span id="realize-title-error">{errors.title}</span>}
         </label>
         <AmountInput
@@ -148,6 +150,6 @@ export const RealizeOccurrenceForm = ({
           </ActionButton>
         </div>
       </form>
-    </section>
+    </FormDialog>
   );
 };

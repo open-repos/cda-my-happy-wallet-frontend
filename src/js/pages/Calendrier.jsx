@@ -150,8 +150,8 @@ function Calendrier() {
   const [form, setFormValue] = useState(null);
   const formTrigger = useRef(null),
     formWasOpen = useRef(false);
-  const setForm = (value) => {
-    if (value && !form) formTrigger.current = document.activeElement;
+  const setForm = (value, trigger = document.activeElement) => {
+    if (value && !form) formTrigger.current = trigger;
     setFormValue(value);
     simulation.setActiveForm(value ? "calendar" : null);
   };
@@ -160,10 +160,14 @@ function Calendrier() {
   useEffect(() => {
     if (formWasOpen.current && !visibleForm)
       requestAnimationFrame(() => {
-        (formTrigger.current?.isConnected
-          ? formTrigger.current
-          : document.querySelector('.budget-day[aria-pressed="true"]') ??
-            document.querySelector(".budget-calendar__quick-add button")
+        const trigger = formTrigger.current;
+        if (trigger?.isConnected && !trigger.disabled) {
+          trigger.focus({ preventScroll: true });
+          return;
+        }
+        (
+          document.querySelector('.budget-day[aria-pressed="true"]') ??
+          document.querySelector(".budget-calendar__quick-add button")
         )?.focus();
       });
     formWasOpen.current = Boolean(visibleForm);
@@ -235,6 +239,15 @@ function Calendrier() {
             : "create",
       });
   };
+  const budgetMessage = (
+    <MutationMessage
+      success={budget.mutationStatus === "success"}
+      message={budget.message.text}
+      isError={budget.message.tone === "error"}
+      className="monthly-events-message"
+      errorClassName="monthly-events-message--error"
+    />
+  );
   return (
     <main className="calendrier-container monthly-events-page budget-calendar">
       <header className="monthly-events-header budget-calendar__header">
@@ -249,13 +262,7 @@ function Calendrier() {
           Prochains mois
         </Link>
       </header>
-      <MutationMessage
-        success={budget.mutationStatus === "success"}
-        message={budget.message.text}
-        isError={budget.message.tone === "error"}
-        className="monthly-events-message"
-        errorClassName="monthly-events-message--error"
-      />
+      {visibleForm?.type !== "realize" && budgetMessage}
       <MutationMessage
         success={events.mutationStatus === "success"}
         message={events.message || ""}
@@ -509,8 +516,8 @@ function Calendrier() {
                 )}
                 budget={budget}
                 disabled={isSaving}
-                onRealize={(occurrence) =>
-                  setForm({ type: "realize", occurrence })
+                onRealize={(occurrence, trigger) =>
+                  setForm({ type: "realize", occurrence }, trigger)
                 }
               />
             ))}
@@ -527,6 +534,7 @@ function Calendrier() {
               : form.occurrence.occurrenceDate
           }
           isSaving={isSaving}
+          feedback={budgetMessage}
           onCancel={closeForm}
           onSave={async (body) => {
             if (await budget.realizeOccurrence(form.occurrence, body))

@@ -13,9 +13,13 @@ import {
   useHomeBudget,
 } from "../../src/js/hooks/useHomeBudget";
 import { budgetService } from "../../src/js/services/budgetService";
+import { analyticsService } from "../../src/js/services/analyticsService";
 import { goalsService } from "../../src/js/services/goalsService";
 import { oneOffOperationsService } from "../../src/js/services/oneOffOperationsService";
 
+vi.mock("../../src/js/services/analyticsService", () => ({
+  analyticsService: { operations: vi.fn() },
+}));
 vi.mock("../../src/js/services/budgetService", () => ({
   budgetService: { getSummary: vi.fn() },
 }));
@@ -24,7 +28,6 @@ vi.mock("../../src/js/services/goalsService", () => ({
 }));
 vi.mock("../../src/js/services/oneOffOperationsService", () => ({
   oneOffOperationsService: {
-    listAllOperations: vi.fn(),
     listAllCategories: vi.fn(),
   },
 }));
@@ -47,9 +50,12 @@ afterEach(() => {
 describe("useHomeBudget", () => {
   it("loads the current month and keeps a failed section isolated", async () => {
     budgetService.getSummary.mockResolvedValue({ realRemaining: "10.00" });
-    oneOffOperationsService.listAllOperations.mockResolvedValue([
-      { type: "DEPENSE", amount: "12.30", categoryId: 4, currency: "EUR" },
-    ]);
+    analyticsService.operations.mockResolvedValue({
+      groupBy: "category",
+      buckets: [
+        { key: "4", label: "Alimentation", color: null, expense: "12.30" },
+      ],
+    });
     oneOffOperationsService.listAllCategories.mockResolvedValue([
       { id: 4, name: "Alimentation", color: null },
     ]);
@@ -63,7 +69,10 @@ describe("useHomeBudget", () => {
       )
     );
     expect(budgetService.getSummary).toHaveBeenCalledWith("2026-02", "EUR");
-    expect(oneOffOperationsService.listAllOperations).toHaveBeenCalledWith({
+    expect(analyticsService.operations).toHaveBeenCalledWith({
+      groupBy: "category",
+      categoryLevel: "parent",
+      kind: "DEPENSE",
       from: "2026-02-01",
       to: "2026-02-28",
       currency: "EUR",
@@ -77,7 +86,10 @@ describe("useHomeBudget", () => {
         () => new Promise((_, reject) => (rejectFirst = reject))
       )
       .mockResolvedValueOnce({ realRemaining: "10.00" });
-    oneOffOperationsService.listAllOperations.mockResolvedValue([]);
+    analyticsService.operations.mockResolvedValue({
+      groupBy: "category",
+      buckets: [],
+    });
     oneOffOperationsService.listAllCategories.mockResolvedValue([]);
     goalsService.listAllGoals.mockResolvedValue([]);
     const Retry = () => {

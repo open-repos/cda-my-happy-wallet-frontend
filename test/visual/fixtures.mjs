@@ -417,6 +417,12 @@ export const prepareProtectedPage = async (
           groupBy: params.get("groupBy"),
           splitBy: params.get("splitBy"),
           kind: params.get("kind"),
+          ...(params.has("categoryLevel")
+            ? { categoryLevel: params.get("categoryLevel") }
+            : {}),
+          ...(params.has("parentCategoryId")
+            ? { parentCategoryId: Number(params.get("parentCategoryId")) }
+            : {}),
           buckets,
         },
       },
