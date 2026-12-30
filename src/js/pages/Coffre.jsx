@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faVault } from "@fortawesome/free-solid-svg-icons";
 import { Button } from "../components/Actions/Button";
 import { ConfirmDialog } from "../components/Forms/ConfirmDialog";
 import { SavingsOccurrenceList } from "../components/MonthEnd/SavingsOccurrenceList";
@@ -391,20 +393,26 @@ export default function Coffre() {
                           className="savings-account"
                           aria-label={account.name}
                         >
-                          <div className="savings-row">
+                          <div className="savings-row savings-account__identity">
+                            <span
+                              className="savings-account__icon"
+                              aria-hidden="true"
+                            >
+                              <FontAwesomeIcon icon={faVault} />
+                            </span>
                             <div>
                               <h3>{account.name}</h3>
+                              <strong className="savings-account__balance">
+                                {savingsMoney(
+                                  account.balanceMinorUnits,
+                                  account.currency
+                                )}
+                              </strong>
                               <span>
                                 {account.currency} ·{" "}
                                 {account.archived ? "Archivé" : "Actif"}
                               </span>
                             </div>
-                            <strong>
-                              {savingsMoney(
-                                account.balanceMinorUnits,
-                                account.currency
-                              )}
-                            </strong>
                           </div>
                           {goal ? (
                             <SavingsGoal goal={goal} />
@@ -474,6 +482,7 @@ export default function Coffre() {
           key={`${dialog.mode}:${dialog.account?.id ?? "new"}`}
           {...dialog}
           goals={goals}
+          currentBudget={overview.status === "success" ? current : null}
           mutation={mutation}
           onClose={close}
         />

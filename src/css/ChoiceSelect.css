@@ -67,3 +67,25 @@
 .choice-select__option > span:last-child {
   flex-shrink: 0;
 }
+.choice-select__search {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  color: var(--ds-color-field-text);
+  background: var(--ds-color-field-background);
+  border: 1px solid var(--ds-color-field-border);
+  border-radius: var(--ds-radius-control);
+  font: inherit;
+}
+.choice-select__option[data-child] {
+  padding-inline-start: 1.65rem;
+  border-inline-start: 2px solid var(--ds-color-border-subtle);
+}
+.choice-select__empty {
+  display: block;
+  padding: 0.5rem;
+  color: var(--ds-color-text-secondary);
+}

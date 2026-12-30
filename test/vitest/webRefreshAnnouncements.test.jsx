@@ -348,7 +348,7 @@ describe("annonces des prochains mois, vrai hook et invalidate() #221", () => {
         }),
       () =>
         fireEvent.change(screen.getByLabelText("Horizon de prévision"), {
-          target: { value: "6" },
+          target: { value: "12" },
         }),
       () =>
         fireEvent.click(

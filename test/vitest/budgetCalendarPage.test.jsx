@@ -573,8 +573,17 @@ describe("budget calendar page", () => {
       )
     );
     fireEvent.click(screen.getByRole("button", { name: /^Annuler Loyer/ }));
-    expect(actions.cancelOccurrence).toHaveBeenCalledWith(
-      expect.objectContaining(occurrence)
+    expect(actions.cancelOccurrence).not.toHaveBeenCalled();
+    const confirmation = screen.getByRole("alertdialog", {
+      name: /Annuler l’échéance/,
+    });
+    fireEvent.click(
+      within(confirmation).getByRole("button", { name: "Annuler l’échéance" })
+    );
+    await vi.waitFor(() =>
+      expect(actions.cancelOccurrence).toHaveBeenCalledWith(
+        expect.objectContaining(occurrence)
+      )
     );
   });
 });

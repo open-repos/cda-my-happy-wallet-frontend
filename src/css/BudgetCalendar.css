@@ -520,6 +520,14 @@
   box-sizing: border-box;
   overflow-wrap: anywhere;
 }
+.budget-events .budget-occurrence {
+  border: 0;
+  border-block-start: 1px solid var(--ds-color-border-subtle);
+  border-radius: 0;
+}
+.budget-events .budget-occurrence--overdue {
+  border-block-start-color: var(--ds-color-status-warning-text);
+}
 .budget-events button {
   max-width: 100%;
   white-space: normal;

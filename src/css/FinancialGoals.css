@@ -162,34 +162,34 @@
 }
 
 .goal-card__gauge {
-  width: 100%;
-  max-width: 16rem;
-  position: relative;
-  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--ds-primitive-space-2);
 }
-
-.goal-card__gauge-chart {
-  height: 10rem;
-}
-
-.goal-card__gauge-label {
-  display: grid;
-  position: absolute;
-  inset-inline: 0;
-  bottom: 2rem;
+.goal-card__gauge p {
   margin: 0;
-  text-align: center;
-  color: var(--ds-color-text-primary);
-  pointer-events: none;
+  font-size: var(--ds-primitive-font-size-sm);
+}
+.goal-card__ring {
+  display: grid;
+  place-items: center;
+  flex: 0 0 60px;
+  width: 60px;
+  font-size: 0.82rem;
+}
+.goal-card__ring > * {
+  grid-area: 1 / 1;
+}
+.goal-card__ring svg {
+  width: 100%;
+  fill: none;
+  stroke: var(--ds-color-border-subtle);
+  stroke-width: 4;
+}
+.goal-card__ring circle:last-child {
+  stroke: var(--ds-color-data-income);
 }
 
-.goal-card__gauge-label strong {
-  color: var(--ds-color-text-primary);
-  font-size: var(--ds-primitive-font-size-2xl);
-  line-height: var(--ds-primitive-line-height-tight);
-}
-
-.goal-card__gauge-label span,
 .goal-card__help {
   color: var(--ds-color-text-secondary);
   font-size: var(--ds-primitive-font-size-xs);

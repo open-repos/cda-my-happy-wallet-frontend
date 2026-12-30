@@ -4,6 +4,9 @@ import {
   faSort,
   faSortDown,
   faSortUp,
+  faArrowDown,
+  faArrowUp,
+  faBars,
 } from "@fortawesome/free-solid-svg-icons";
 import { CategoryLabel, CategoryMark } from "../Categories/CategoryLabel";
 import "../../../css/CompactMoneyList.css";
@@ -34,15 +37,56 @@ export const CompactMoneyList = ({
   emptyMessage = "Aucun élément ne correspond à ces filtres.",
 }) => {
   const [expanded, setExpanded] = useState(null);
+  const [compact, setCompact] = useState(false);
+  const [swiped, setSwiped] = useState(null);
+  const start = useRef(null);
+  const lastSwipe = useRef(0);
   const frozen = useRef(null);
   if (editingId && frozen.current?.id !== editingId)
     frozen.current = { id: editingId, rows };
   if (!editingId) frozen.current = null;
   const visible = frozen.current?.rows ?? rows;
   const editing = Boolean(editingId);
+  const begin = (event) => {
+    if (
+      event.pointerType !== "touch" ||
+      !event.isPrimary ||
+      event.target.closest(".compact-money-table__actions")
+    )
+      return;
+    start.current = {
+      pointer: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+    };
+  };
+  const end = (id, event) => {
+    const gesture = start.current;
+    if (gesture?.pointer !== event.pointerId) return;
+    start.current = null;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (Math.abs(dx) < 44 || Math.abs(dx) <= 1.25 * Math.abs(dy)) return;
+    lastSwipe.current = Date.now();
+    setSwiped(dx < 0 ? id : null);
+  };
   return (
-    <div className="compact-money-list">
+    <div
+      className="compact-money-list"
+      data-density={compact ? "compact" : "detailed"}
+    >
       {toolbar}
+      {(toolbar || fixed || Object.keys(sortHeaders).length > 0) && (
+        <button
+          type="button"
+          className="compact-money-list__density"
+          aria-pressed={compact}
+          disabled={editing}
+          onClick={() => setCompact((value) => !value)}
+        >
+          <FontAwesomeIcon icon={faBars} aria-hidden="true" /> Vue compacte
+        </button>
+      )}
       {fixed && (
         <p className="compact-money-list__scope">
           Montants personnels par mois.
@@ -105,20 +149,49 @@ export const CompactMoneyList = ({
               {editingId === row.id ? (
                 renderEditor(row)
               ) : (
-                <tr className="compact-money-table__row">
+                <tr
+                  className="compact-money-table__row"
+                  data-swipe-open={swiped === row.id || undefined}
+                  onPointerDown={begin}
+                  onPointerUp={(event) => end(row.id, event)}
+                  onPointerCancel={() => {
+                    start.current = null;
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") setSwiped(null);
+                  }}
+                >
                   <td className="compact-money-table__date">{row.date}</td>
                   <th scope="row" className="compact-money-table__title">
                     <span className="compact-money-table__mobile-icon">
                       <CategoryMark category={row.category} />
+                    </span>
+                    <span className="compact-money-table__direction">
+                      <FontAwesomeIcon
+                        icon={row.kind === "income" ? faArrowDown : faArrowUp}
+                        aria-hidden="true"
+                      />
+                      <span className="sr-only">
+                        {row.kind === "income"
+                          ? "Entrée"
+                          : fixed
+                          ? "Charge"
+                          : "Dépense"}
+                      </span>
                     </span>
                     <button
                       type="button"
                       aria-expanded={expanded === row.id}
                       aria-controls={`${row.id}-details`}
                       title={row.title}
-                      onClick={() =>
-                        setExpanded(expanded === row.id ? null : row.id)
-                      }
+                      onClick={(event) => {
+                        if (
+                          event.detail > 0 &&
+                          Date.now() - lastSwipe.current < 400
+                        )
+                          return;
+                        setExpanded(expanded === row.id ? null : row.id);
+                      }}
                     >
                       {row.title}
                     </button>

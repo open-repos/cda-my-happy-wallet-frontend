@@ -470,3 +470,14 @@
 .monthly-event-form label > span[id$="-error"] {
   overflow-wrap: anywhere;
 }
+.objectives-page-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-primitive-space-2);
+}
+.objectives-page-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-primitive-space-2);
+  min-height: 44px;
+}

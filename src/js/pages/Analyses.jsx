@@ -1,6 +1,16 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { longDate } from "../components/BudgetCalendar/budgetFormat";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faChartColumn,
+  faEnvelope,
+  faFilter,
+  faRightLeft,
+} from "@fortawesome/free-solid-svg-icons";
+import {
+  formatMoney,
+  longDate,
+} from "../components/BudgetCalendar/budgetFormat";
 import { EChart } from "../components/charts/EChart";
 import {
   analyticsChartOption,
@@ -9,6 +19,9 @@ import {
 import { useChartTokens } from "../components/charts/useChartTokens";
 import { AnalyticsTable } from "../components/Analytics/AnalyticsTable";
 import { CategoryBreakdownSelect } from "../components/Analytics/CategoryBreakdownSelect";
+import { CategoryColumns } from "../components/Analytics/CategoryColumns";
+import { CategoryMark } from "../components/Categories/CategoryLabel";
+import { useCategoryIconPack } from "../components/Categories/categoryIconPack";
 import { indexCategories } from "../utils/categoryHierarchy";
 import { LiveMessage } from "../components/LiveMessage";
 import { useAnalytics } from "../hooks/useAnalytics";
@@ -20,6 +33,7 @@ import {
   PERIODS,
   SPLITS,
   allowedChartTypes,
+  bucketLabel,
   isCivilDate,
   isTemporal,
   parisToday,
@@ -60,38 +74,100 @@ const Select = ({ id, label, value, options, onChange }) => (
 );
 
 /** Graphique et tableau partagent les tokens et, en secteurs, les couleurs. */
-const Result = ({ data, state, ranks }) => {
+const part = new Intl.NumberFormat("fr-FR", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+const drillable = (key) => /^[1-9]\d*$/.test(key);
+
+const Result = ({ data, state, ranks, categories, onOpen }) => {
   const tokens = useChartTokens();
   const { metric: metricValue, chart: chartValue } = state;
+  const { pack } = useCategoryIconPack(
+    data.buckets.some((bucket) => bucket.icon && !bucket.emoji)
+  );
+  const [picked, setPicked] = useState(null);
+  const category = data.groupBy === "category";
+  const stack =
+    category && chartValue === "stacked" && state.parentCategoryId == null;
   const option = useMemo(
     () =>
       analyticsChartOption(
         data,
-        { metric: metricValue, chart: chartValue },
+        {
+          metric: metricValue,
+          chart: category && chartValue === "stacked" ? "bar" : chartValue,
+        },
         tokens,
-        ranks
+        ranks,
+        pack
       ),
-    [data, metricValue, chartValue, tokens, ranks]
+    [data, metricValue, chartValue, tokens, ranks, pack, category]
   );
   const slices = useMemo(
     () =>
-      chartValue === "pie" ? pieSlices(data, metricValue, tokens, ranks) : null,
-    [data, metricValue, chartValue, tokens, ranks]
+      metricValue !== "net" && (category || chartValue === "pie")
+        ? pieSlices(data, metricValue, tokens, ranks)
+        : null,
+    [data, metricValue, chartValue, tokens, ranks, category]
   );
   const metric = METRICS.find((item) => item.value === metricValue).label;
   const chart = CHART_TYPES.find((item) => item.value === chartValue).label;
+  const total = data.buckets.reduce(
+    (sum, bucket) => sum + Math.round(Number(bucket[metricValue]) * 100),
+    0
+  );
+  const chosen = data.buckets.find(({ key }) => key === picked);
+  const activate = (key) => {
+    if (category && state.parentCategoryId == null && drillable(key))
+      onOpen(Number(key));
+    else setPicked((previous) => (previous === key ? null : key));
+  };
   return (
     <>
-      <EChart
-        className="analytics-chart"
-        option={option}
-        label={`Graphique en ${chart.toLowerCase()} : ${metric.toLowerCase()} du ${longDate(
-          state.from
-        )} au ${longDate(state.to)}, ${data.buckets.length} valeurs. ${
-          slices ? "Couleurs, montants et parts" : "Détail"
-        } dans le tableau qui suit.`}
+      <p className="analytics__total">
+        {metric} · Total filtré{" "}
+        {formatMoney((total / 100).toFixed(2), data.currency)}
+      </p>
+      {stack ? (
+        <CategoryColumns
+          data={data}
+          state={state}
+          categories={categories}
+          onOpen={onOpen}
+        />
+      ) : (
+        <EChart
+          className="analytics-chart"
+          option={option}
+          onItemClick={({ data: item }) => {
+            if (category && item?.key != null) activate(item.key);
+          }}
+          label={`Graphique en ${chart.toLowerCase()} : ${metric.toLowerCase()} du ${longDate(
+            state.from
+          )} au ${longDate(state.to)}, ${data.buckets.length} valeurs. ${
+            slices ? "Couleurs, montants et parts" : "Détail"
+          } dans le tableau qui suit.`}
+        />
+      )}
+      {chosen && !stack && (
+        <p className="analytics__point" role="status">
+          <CategoryMark category={chosen} />{" "}
+          <strong>{bucketLabel(chosen, data.groupBy)}</strong> ·{" "}
+          {formatMoney(chosen[metricValue], data.currency)}
+          {slices?.find(({ key }) => key === picked) &&
+            ` · ${part.format(slices.find(({ key }) => key === picked).share)}`}
+        </p>
+      )}
+      <AnalyticsTable
+        data={data}
+        metric={metricValue}
+        slices={slices}
+        onSelect={category && !stack ? activate : undefined}
+        canSelect={(key) => state.parentCategoryId != null || drillable(key)}
+        activeKey={picked}
+        drillDown={category && state.parentCategoryId == null}
       />
-      <AnalyticsTable data={data} metric={metricValue} slices={slices} />
     </>
   );
 };
@@ -99,6 +175,11 @@ const Result = ({ data, state, ranks }) => {
 /** Explorateur : indicateur, regroupement, ventilation, type et période dans l'URL. */
 const Analyses = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const heading = useRef(null);
+  const envelopeView =
+    searchParams.get("view") === "envelopes" ||
+    (!searchParams.has("view") &&
+      (searchParams.has("envelopeMonth") || searchParams.has("occurrence")));
   const today = parisToday();
   const state = parseExplorerParams(searchParams, today);
   const problem = rangeProblem(
@@ -156,10 +237,25 @@ const Analyses = () => {
   const update = (changes, { replace = false } = {}) => {
     const next = { ...state, ...changes };
     // Normalise les combinaisons incompatibles avant d'écrire l'URL.
-    setSearchParams(
-      toSearchParams(parseExplorerParams(toSearchParams(next), today)),
-      { replace }
+    const params = toSearchParams(
+      parseExplorerParams(toSearchParams(next), today)
     );
+    for (const key of ["view", "envelopeMonth", "occurrence"]) {
+      if (searchParams.has(key)) params.set(key, searchParams.get(key));
+    }
+    setSearchParams(params, { replace });
+  };
+  const openCategory = (parentCategoryId) => {
+    update({ parentCategoryId });
+    heading.current?.focus({ preventScroll: true });
+  };
+  const parentName = [...parents, ...parentsFromTotals].find(
+    ({ id }) => id === state.parentCategoryId
+  )?.name;
+  const chooseView = (view) => {
+    const params = new URLSearchParams(searchParams);
+    params.set("view", view);
+    setSearchParams(params);
   };
 
   const chartOptions = CHART_TYPES.filter((option) =>
@@ -171,141 +267,199 @@ const Analyses = () => {
   return (
     <main className="analytics">
       <header className="analytics__header">
-        <h1>Analyses</h1>
-        <p>Choisissez ce que vous visualisez et comment le regrouper.</p>
-        <p className="analytics__hint">
-          Limites : 366 jours par jour, 156 semaines, 120 mois (mois, catégorie,
-          type), 30 ans, et 500 points au plus.
-        </p>
+        <h1>
+          <FontAwesomeIcon icon={faChartColumn} aria-hidden="true" /> Analyses
+        </h1>
+        <div
+          className="analytics__views"
+          role="group"
+          aria-label="Source des analyses"
+        >
+          <button
+            type="button"
+            className="analytics__button"
+            aria-pressed={!envelopeView}
+            onClick={() => chooseView("operations")}
+          >
+            <FontAwesomeIcon icon={faRightLeft} aria-hidden="true" /> Opérations
+          </button>
+          <button
+            type="button"
+            className="analytics__button"
+            aria-pressed={envelopeView}
+            onClick={() => chooseView("envelopes")}
+          >
+            <FontAwesomeIcon icon={faEnvelope} aria-hidden="true" /> Enveloppes
+          </button>
+        </div>
       </header>
-      <EnvelopeSection analysis />
+      {envelopeView && <EnvelopeSection analysis />}
 
-      <form
-        className="analytics__controls"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <Select
-          id="analytics-metric"
-          label="Indicateur"
-          value={state.metric}
-          options={METRICS}
-          onChange={(metric) => update({ metric })}
-        />
-        <Select
-          id="analytics-group"
-          label="Regrouper par"
-          value={state.groupBy}
-          options={GROUPINGS.filter(
-            (option) => option.value !== "kind" || state.metric === "net"
-          )}
-          onChange={(groupBy) => update({ groupBy })}
-        />
-        {state.groupBy === "category" && (
-          <CategoryBreakdownSelect
-            id="analytics-parent-category"
-            className="analytics-field"
-            parents={[...parents, ...parentsFromTotals]}
-            selectedId={state.parentCategoryId}
-            onChange={(parentCategoryId) => update({ parentCategoryId })}
-          />
-        )}
-        {isTemporal(state.groupBy) && (
+      <div className="analytics__operation-view" hidden={envelopeView}>
+        <form
+          className="analytics__controls"
+          onSubmit={(event) => event.preventDefault()}
+        >
+          <div className="analytics__advanced">
+            <h2>
+              <FontAwesomeIcon icon={faFilter} aria-hidden="true" /> Filtres et
+              représentation
+            </h2>
+          </div>
           <Select
-            id="analytics-split"
-            label="Ventiler"
-            value={state.splitBy}
-            options={SPLITS.filter(
+            id="analytics-metric"
+            label="Indicateur"
+            value={state.metric}
+            options={METRICS}
+            onChange={(metric) => update({ metric })}
+          />
+          <Select
+            id="analytics-group"
+            label="Regrouper par"
+            value={state.groupBy}
+            options={GROUPINGS.filter(
               (option) => option.value !== "kind" || state.metric === "net"
             )}
-            onChange={(splitBy) => update({ splitBy })}
+            onChange={(groupBy) => update({ groupBy })}
           />
-        )}
-        <Select
-          id="analytics-chart"
-          label="Type de graphique"
-          value={state.chart}
-          options={chartOptions}
-          onChange={(chart) => update({ chart })}
-        />
-        <Select
-          id="analytics-period"
-          label="Période"
-          value={state.period}
-          options={PERIODS}
-          onChange={(period) => update({ period })}
-        />
-        {state.period === "custom" && (
-          <>
-            <div className="analytics-field">
-              <label htmlFor="analytics-from">Du</label>
-              <input
-                id="analytics-from"
-                type="date"
-                value={state.from}
-                onChange={(event) =>
-                  isCivilDate(event.target.value) &&
-                  update({ from: event.target.value }, { replace: true })
-                }
-              />
-            </div>
-            <div className="analytics-field">
-              <label htmlFor="analytics-to">Au</label>
-              <input
-                id="analytics-to"
-                type="date"
-                value={state.to}
-                onChange={(event) =>
-                  isCivilDate(event.target.value) &&
-                  update({ to: event.target.value }, { replace: true })
-                }
-              />
-            </div>
-          </>
-        )}
-      </form>
+          {isTemporal(state.groupBy) && (
+            <Select
+              id="analytics-split"
+              label="Ventiler"
+              value={state.splitBy}
+              options={SPLITS.filter(
+                (option) => option.value !== "kind" || state.metric === "net"
+              )}
+              onChange={(splitBy) => update({ splitBy })}
+            />
+          )}
+          <Select
+            id="analytics-chart"
+            label="Type de graphique"
+            value={state.chart}
+            options={chartOptions}
+            onChange={(chart) => update({ chart })}
+          />
+        </form>
 
-      {/* États annoncés par des régions live toujours montées (#164, #171) ;
+        {/* États annoncés par des régions live toujours montées (#164, #171) ;
           les copies visibles sont masquées aux lecteurs d'écran. */}
-      <LiveMessage
-        message={announcement}
-        isError={result.status === "invalid" || result.status === "error"}
-        visible={false}
-      />
-      <section className="analytics__result">
-        {status === "loading" && (
-          <p className="analytics__state" aria-hidden="true">
-            {LOADING}
-          </p>
-        )}
-        {result.status === "invalid" && (
-          <p className="analytics__state" aria-hidden="true">
-            {result.message}
-          </p>
-        )}
-        {result.status === "error" && (
-          <div className="analytics__state">
-            <p aria-hidden="true">{errorText}</p>
-            {/* Un refus métier se reproduirait : seule l'erreur réseau se relance. */}
-            {result.code === null && (
-              <button
-                type="button"
-                className="analytics__button"
-                onClick={result.reload}
-              >
-                Réessayer
-              </button>
+        <LiveMessage
+          message={announcement}
+          isError={result.status === "invalid" || result.status === "error"}
+          visible={false}
+        />
+        <section className="analytics__result">
+          <div>
+            <h2 ref={heading} tabIndex={-1}>
+              {state.parentCategoryId != null
+                ? `Sous-catégories${parentName ? ` · ${parentName}` : ""}`
+                : state.groupBy === "category"
+                ? "Répartition par catégorie"
+                : "Résultat des opérations"}
+            </h2>
+            <p className="analytics__hint">
+              {longDate(state.from)} – {longDate(state.to)}
+            </p>
+          </div>
+          <div className="analytics__period">
+            <Select
+              id="analytics-period"
+              label="Période"
+              value={state.period}
+              options={PERIODS}
+              onChange={(period) => update({ period })}
+            />
+            {state.period === "custom" && (
+              <>
+                <div className="analytics-field">
+                  <label htmlFor="analytics-from">Du</label>
+                  <input
+                    id="analytics-from"
+                    type="date"
+                    value={state.from}
+                    onChange={(event) =>
+                      isCivilDate(event.target.value) &&
+                      update({ from: event.target.value }, { replace: true })
+                    }
+                  />
+                </div>
+                <div className="analytics-field">
+                  <label htmlFor="analytics-to">Au</label>
+                  <input
+                    id="analytics-to"
+                    type="date"
+                    value={state.to}
+                    onChange={(event) =>
+                      isCivilDate(event.target.value) &&
+                      update({ to: event.target.value }, { replace: true })
+                    }
+                  />
+                </div>
+              </>
             )}
           </div>
-        )}
-        {result.status === "empty" && (
-          <p className="analytics__state" aria-hidden="true">
-            {EMPTY}
-          </p>
-        )}
-        {status === "success" && (
-          <Result data={chartData} state={state} ranks={palette.ranks} />
-        )}
-      </section>
+          {state.groupBy === "category" && (
+            <div className="analytics__drill">
+              {state.parentCategoryId != null && (
+                <button
+                  type="button"
+                  className="analytics__button"
+                  onClick={() => openCategory(null)}
+                >
+                  <span aria-hidden="true">←</span> Vue globale
+                </button>
+              )}
+              <CategoryBreakdownSelect
+                id="analytics-parent-category"
+                className="analytics-field"
+                parents={[...parents, ...parentsFromTotals]}
+                selectedId={state.parentCategoryId}
+                onChange={(parentCategoryId) => update({ parentCategoryId })}
+              />
+            </div>
+          )}
+          {status === "loading" && (
+            <p className="analytics__state" aria-hidden="true">
+              {LOADING}
+            </p>
+          )}
+          {result.status === "invalid" && (
+            <p className="analytics__state" aria-hidden="true">
+              {result.message}
+            </p>
+          )}
+          {result.status === "error" && (
+            <div className="analytics__state">
+              <p aria-hidden="true">{errorText}</p>
+              {/* Un refus métier se reproduirait : seule l'erreur réseau se relance. */}
+              {result.code === null && (
+                <button
+                  type="button"
+                  className="analytics__button"
+                  onClick={result.reload}
+                >
+                  Réessayer
+                </button>
+              )}
+            </div>
+          )}
+          {result.status === "empty" && (
+            <p className="analytics__state" aria-hidden="true">
+              {EMPTY}
+            </p>
+          )}
+          {status === "success" && (
+            <Result
+              data={chartData}
+              state={state}
+              ranks={palette.ranks}
+              categories={categories}
+              onOpen={openCategory}
+            />
+          )}
+        </section>
+      </div>
     </main>
   );
 };

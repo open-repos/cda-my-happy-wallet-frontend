@@ -38,9 +38,19 @@ describe("forecast presentation", () => {
       "EUR",
       tokens
     );
-    expect(option.series[0].data).toEqual([
-      { value: 700, itemStyle: { color: "positive" } },
-      { value: -1200, itemStyle: { color: "negative" } },
+    expect(option.series[0].type).toBe("bar");
+    expect(option.series[0].markLine.data).toEqual([{ yAxis: 0 }]);
+    expect(option.series[0].data).toMatchObject([
+      {
+        value: 700,
+        itemStyle: { color: "positive" },
+        label: { position: "top" },
+      },
+      {
+        value: -1200,
+        itemStyle: { color: "negative" },
+        label: { position: "bottom" },
+      },
     ]);
     expect(option.animation).toBe(false);
     expect(option.xAxis.data).toEqual(["octobre 2026", "novembre 2026"]);

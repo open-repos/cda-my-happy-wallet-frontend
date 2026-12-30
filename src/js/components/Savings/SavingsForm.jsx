@@ -5,7 +5,7 @@ import { Button } from "../Actions/Button";
 import { LiveMessage } from "../LiveMessage";
 import { savingsService, isSavingsDate } from "../../services/savingsService";
 import { parseAmountCents } from "../../utils/amountExpression";
-import { savingsToday } from "./savingsFormat";
+import { savingsMoney, savingsToday } from "./savingsFormat";
 import { SavingsMovements } from "./SavingsMovements";
 
 const titles = {
@@ -26,7 +26,14 @@ const validName = (name) =>
   name.trim().length >= 2 && [...name.trim()].length <= 50;
 
 /** Each uncertain transfer retains its immutable payload and idempotency key. */
-export const SavingsForm = ({ mode, account, goals, mutation, onClose }) => {
+export const SavingsForm = ({
+  mode,
+  account,
+  goals,
+  mutation,
+  onClose,
+  currentBudget,
+}) => {
   const [name, setName] = useState(mode === "rename" ? account.name : "");
   const [currency, setCurrency] = useState("EUR");
   const [amount, setAmount] = useState(mode === "create" ? "0" : "");
@@ -40,6 +47,14 @@ export const SavingsForm = ({ mode, account, goals, mutation, onClose }) => {
     form = useRef(null);
   const transfer = mode === "deposit" || mode === "withdraw";
   const locked = mutation.busy || uncertain;
+  const centsForPreview = transfer
+    ? parseAmountCents(amount, { min: 1 })
+    : null;
+  const transferDelta = mode === "deposit" ? centsForPreview : -centsForPreview;
+  const budgetMatches =
+    currentBudget &&
+    currentBudget.month === date.slice(0, 7) &&
+    currentBudget.currency === account?.currency;
   const eligible = goals.filter(
     (goal) => !goal.savingsAccountId && goal.currency === account?.currency
   );
@@ -235,6 +250,31 @@ export const SavingsForm = ({ mode, account, goals, mutation, onClose }) => {
             Les soldes sont recalculés par le serveur après validation.
           </p>
         )}
+        {transfer &&
+          centsForPreview !== null &&
+          isSavingsDate(date) &&
+          date <= savingsToday() && (
+            <dl className="savings-notice">
+              {budgetMatches && (
+                <>
+                  <dt>Budget disponible estimé après le virement</dt>
+                  <dd>
+                    {savingsMoney(
+                      currentBudget.balanceMinorUnits - transferDelta,
+                      account.currency
+                    )}
+                  </dd>
+                </>
+              )}
+              <dt>Solde d’épargne estimé après le virement</dt>
+              <dd>
+                {savingsMoney(
+                  account.balanceMinorUnits + transferDelta,
+                  account.currency
+                )}
+              </dd>
+            </dl>
+          )}
         <LiveMessage
           message={error || (mutation.error ? mutation.message : "")}
           isError

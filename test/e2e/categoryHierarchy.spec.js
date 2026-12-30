@@ -86,6 +86,34 @@ test("edits a nested category with a composed emoji at iPhone width", async ({
   await expect(emoji).toHaveValue("👩🏽‍⚕️");
 });
 
+test("searches the category hierarchy in the operation editor", async ({
+  page,
+}) => {
+  await prepareProtectedPage(page);
+  await page.route(base, (route) =>
+    route.fulfill({ json: categoryPageWithHierarchy })
+  );
+  await page.goto("/operations");
+  await page
+    .getByRole("button", { name: "Modifier Courses", exact: true })
+    .click();
+  const picker = page.getByRole("combobox", { name: "Catégorie", exact: true });
+  await picker.tap();
+  await page
+    .getByRole("searchbox", { name: "Rechercher une catégorie" })
+    .fill("cou");
+  const suggestions = page.getByRole("listbox", { name: "Catégorie" });
+  await expect(suggestions.getByRole("option")).toHaveCount(2);
+  const nested = suggestions.getByRole("option", {
+    name: "Alimentation › Courses",
+    exact: true,
+  });
+  await expect(nested).toHaveAttribute("data-child", "true");
+  await nested.tap();
+  await expect(picker).toContainText("Alimentation › Courses");
+  await expect(suggestions).toBeHidden();
+});
+
 test("shares the Transport breakdown between Home and Analytics", async ({
   page,
 }) => {
@@ -162,7 +190,13 @@ test("shares the Transport breakdown between Home and Analytics", async ({
   const table = page.getByRole("table", { name: "Dépenses par catégorie" });
   await expect(table).toContainText("200,00 €");
   const analysisSelect = page.getByLabel("Catégorie à détailler");
-  await analysisSelect.selectOption(String(transport.id));
+  const canvas = page.locator(".analytics-chart canvas").first();
+  await expect(canvas).toBeVisible();
+  const plot = await canvas.boundingBox();
+  await canvas.tap({
+    position: { x: plot.width / 2 + 32, y: plot.height / 2 },
+  });
+  await expect(analysisSelect).toHaveValue(String(transport.id));
   const fuelRow = table.getByRole("row", { name: /Transport › Carburant/ });
   await expect(fuelRow).toContainText("120,00 €");
   await expect(fuelRow).toContainText("60 %");
@@ -218,6 +252,32 @@ test("shares the Transport breakdown between Home and Analytics", async ({
     });
   expect(queries.at(-1)).not.toHaveProperty("parentCategoryId");
   await expect(incomeTable).toContainText("200,00 €");
+  await page.getByLabel("Indicateur").selectOption("expense");
+  await page.getByLabel("Type de graphique").selectOption("stacked");
+  const columns = page.getByRole("group", {
+    name: "Répartition par sous-catégorie",
+  });
+  const segment = columns.getByRole("button", {
+    name: /Carburant, 120,00.*60.*Transport/,
+  });
+  await expect(segment).toBeVisible();
+  await segment.press("Enter");
+  await expect(page.locator(".analytics-stack__detail")).toContainText(
+    "60 % de Transport"
+  );
+  await page
+    .getByRole("button", { name: "Voir les sous-catégories", exact: true })
+    .click();
+  const back = page.getByRole("button", { name: "Vue globale" });
+  const backBox = await back.boundingBox();
+  const selectBox = await analysisSelect.boundingBox();
+  expect(
+    Math.abs(backBox.y + backBox.height - selectBox.y - selectBox.height)
+  ).toBeLessThan(2);
+  await back.click();
+  await expect(page.getByLabel("Type de graphique")).toHaveValue("stacked");
+  await expect(page.getByLabel("Période")).toHaveValue("3m");
+  await expect(columns).toBeVisible();
 });
 
 for (const status of [200, 503]) {

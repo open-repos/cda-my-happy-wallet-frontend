@@ -8,11 +8,19 @@ const loadECharts = () => import("./echarts").then((module) => module.echarts);
  * conteneur et est libérée au démontage. Le conteneur porte le libellé
  * accessible; l'équivalent textuel détaillé reste rendu par l'appelant.
  */
-export const EChart = ({ option, label, className = "", style }) => {
+export const EChart = ({
+  option,
+  label,
+  className = "",
+  style,
+  onItemClick,
+}) => {
   const container = useRef(null);
   const chart = useRef(null);
   const latestOption = useRef(option);
   latestOption.current = option;
+  const latestClick = useRef(onItemClick);
+  latestClick.current = onItemClick;
 
   useEffect(() => {
     let disposed = false;
@@ -24,6 +32,9 @@ export const EChart = ({ option, label, className = "", style }) => {
           renderer: "canvas",
         });
         chart.current = instance;
+        instance.on?.("click", "series", (event) =>
+          latestClick.current?.(event)
+        );
         instance.setOption(latestOption.current, { notMerge: true });
         if (typeof ResizeObserver !== "undefined") {
           observer = new ResizeObserver(() => instance.resize());

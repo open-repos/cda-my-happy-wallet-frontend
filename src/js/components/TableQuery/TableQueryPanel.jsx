@@ -1,4 +1,6 @@
 import React, { useId, useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faFilter } from "@fortawesome/free-solid-svg-icons";
 import "../../../css/TableQuery.css";
 
 /**
@@ -36,7 +38,8 @@ export const TableQueryPanel = ({
           aria-controls={panelId}
           onClick={() => setOpen(!open)}
         >
-          Trier et filtrer{filterText}
+          <FontAwesomeIcon icon={faFilter} aria-hidden="true" /> Trier et
+          filtrer{filterText}
         </button>
         {activeFilters > 0 && (
           <button

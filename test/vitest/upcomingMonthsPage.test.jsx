@@ -33,14 +33,14 @@ const show = () =>
   );
 
 describe("upcoming months", () => {
-  it("offers twelve months by default and exposes all amounts in an equivalent table", () => {
+  it("offers six months by default and exposes all amounts in an equivalent table", () => {
     show();
     expect(
       screen.getByRole("heading", { name: "Prochains mois", level: 1 })
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("combobox", { name: "Horizon de prévision" })
-    ).toHaveValue("12");
+      screen.getByRole("slider", { name: "Horizon de prévision" })
+    ).toHaveValue("6");
     const table = screen.getByRole("table", { name: "Prévisions mensuelles" });
     expect(
       within(table).getByRole("columnheader", { name: "Entrées prévues" })
@@ -61,11 +61,11 @@ describe("upcoming months", () => {
       screen.getByRole("img", { name: /Reste prévisionnel/ })
     ).toBeInTheDocument();
     fireEvent.change(
-      screen.getByRole("combobox", { name: "Horizon de prévision" }),
-      { target: { value: "6" } }
+      screen.getByRole("slider", { name: "Horizon de prévision" }),
+      { target: { value: "24" } }
     );
     expect(useBudgetForecast).toHaveBeenLastCalledWith(
-      expect.objectContaining({ months: 6, currency: "EUR" }),
+      expect.objectContaining({ months: 24, currency: "EUR" }),
       null
     );
   });

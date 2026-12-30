@@ -129,7 +129,7 @@ describe("Analyses", () => {
     useAnalytics.mockReturnValue(result());
     renderAt("");
 
-    expect(screen.getByLabelText("Type de graphique")).toHaveValue("pie");
+    expect(screen.getByLabelText("Type de graphique")).toHaveValue("mosaic");
     expect(screen.queryByLabelText("Ventiler")).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Regrouper par"), {
