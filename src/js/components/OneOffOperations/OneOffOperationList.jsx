@@ -1,7 +1,5 @@
 import { ActionButton } from "../Actions/ActionButton";
 import React from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPen, faTrash } from "@fortawesome/free-solid-svg-icons";
 import { CompactMoneyList } from "../CompactOperations/CompactMoneyList";
 import { OneOffInlineEditor } from "./OneOffInlineEditor";
 import { formatMoney } from "../BudgetCalendar/budgetFormat";
@@ -62,6 +60,7 @@ export const OneOffOperationList = ({
         <div>
           <ActionButton
             action="edit"
+            iconOnly
             type="button"
             id={`one-off-edit-${raw.id}`}
             className="one-off-button one-off-button--secondary"
@@ -74,6 +73,7 @@ export const OneOffOperationList = ({
           {onDelete && (
             <ActionButton
               action="delete"
+              iconOnly
               type="button"
               className="one-off-button one-off-button--secondary inline-icon-action"
               disabled={busy || Boolean(editingId)}

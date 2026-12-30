@@ -81,6 +81,26 @@
   border-color: var(--ds-color-action-disabled-text);
   cursor: not-allowed;
 }
+.action-button.action-button--icon-only[data-variant] {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.action-button.action-button--icon-only[data-variant]:hover:not(:disabled) {
+  background: var(--ds-color-background-canvas);
+}
+.action-button.action-button--icon-only .action-button__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .monthly-events-header .action-button[data-variant="primary"],
 .one-off-header .action-button[data-variant="primary"] {
   border-color: var(--ds-color-text-on-shell);

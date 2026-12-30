@@ -29,7 +29,7 @@
   flex: 0 0 44px;
   min-block-size: 44px;
   margin-inline-start: auto;
-  border: 1px solid var(--ds-color-text-on-shell);
+  border: 0;
   border-radius: var(--ds-primitive-radius-pill);
   background: transparent;
   color: var(--ds-color-text-on-shell);

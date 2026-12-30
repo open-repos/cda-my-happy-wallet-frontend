@@ -90,6 +90,8 @@ export const pieSlices = (data, metric, tokens, ranks = null) => {
   );
   return rows.map((bucket, index) => ({
     key: bucket.key,
+    ...(bucket.icon ? { icon: bucket.icon } : {}),
+    ...(bucket.emoji ? { emoji: bucket.emoji } : {}),
     name: bucketLabel(bucket, data.groupBy),
     value: valueOf(bucket, metric),
     color: colors[index],
@@ -100,21 +102,97 @@ export const pieSlices = (data, metric, tokens, ranks = null) => {
   }));
 };
 
-// Sans légende dans le canvas : elle recouvrait l'anneau sur mobile avec de
-// nombreuses catégories.
-const pieOption = (data, metric, tokens, ranks) => ({
+const percent = new Intl.NumberFormat("fr-FR", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+
+const labelInk = (color) => {
+  if (!/^#[a-f\d]{6}$/i.test(color)) return "#fff";
+  const [red, green, blue] = color
+    .slice(1)
+    .match(/../g)
+    .map((hex) => {
+      const channel = parseInt(hex, 16) / 255;
+      return channel <= 0.04045
+        ? channel / 12.92
+        : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+  return red * 0.2126 + green * 0.7152 + blue * 0.0722 > 0.179
+    ? "#111"
+    : "#fff";
+};
+
+const compositionData = (slices, pack) =>
+  slices.map((slice) => {
+    const definition = pack?.get(slice.icon);
+    const color = labelInk(slice.color);
+    const icon =
+      definition && !slice.emoji
+        ? (() => {
+            const [width, height, path] = definition;
+            return `data:image/svg+xml,${encodeURIComponent(
+              `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}"><path fill="${color}" d="${path}"/></svg>`
+            )}`;
+          })()
+        : null;
+    return {
+      ...slice,
+      itemStyle: { color: slice.color },
+      label: {
+        color,
+        rich: icon
+          ? {
+              mark: { width: 14, height: 14, backgroundColor: { image: icon } },
+            }
+          : undefined,
+      },
+      mark: slice.emoji || (icon ? "{mark| }" : ""),
+    };
+  });
+
+const compositionLabel = ({ data }, mosaic = false) => {
+  const { share, mark, name } = data;
+  if (share < 0.035) return "";
+  const short = [mark, percent.format(share)].filter(Boolean).join(" ");
+  if (share < 0.15 || (!mosaic && name.length > 18)) return short;
+  return `${short}\n${name.replace(/[{}]/g, "")}`;
+};
+
+const pieOption = (data, metric, tokens, ranks, pack, ring) => ({
   ...baseOption(tokens, data.currency, "item"),
   series: [
     {
       type: "pie",
-      radius: ["38%", "72%"],
+      radius: ring ? ["38%", "76%"] : "76%",
       center: ["50%", "50%"],
-      label: { show: false },
-      data: pieSlices(data, metric, tokens, ranks).map((slice) => ({
-        name: slice.name,
-        value: slice.value,
-        itemStyle: { color: slice.color },
-      })),
+      label: { show: true, position: "inside", formatter: compositionLabel },
+      labelLayout: { hideOverlap: true },
+      tooltip: { triggerOn: "click" },
+      data: compositionData(pieSlices(data, metric, tokens, ranks), pack),
+    },
+  ],
+});
+
+const mosaicOption = (data, metric, tokens, ranks, pack) => ({
+  ...baseOption(tokens, data.currency, "item"),
+  series: [
+    {
+      type: "treemap",
+      roam: false,
+      nodeClick: false,
+      breadcrumb: { show: false },
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+      itemStyle: { borderWidth: 3, borderColor: tokens.surface },
+      label: {
+        show: true,
+        formatter: (item) => compositionLabel(item, true),
+        overflow: "truncate",
+      },
+      data: compositionData(pieSlices(data, metric, tokens, ranks), pack),
     },
   ],
 });
@@ -137,6 +215,7 @@ const seriesOf = (data, metric, chart, tokens, ranks) => {
         smoothMonotone: "x",
         data: data.buckets.map((bucket, index) => ({
           value: valueOf(bucket, metric),
+          key: bucket.key,
           ...(barColors ? { itemStyle: { color: barColors[index] } } : {}),
           // Solde : négatif en couleur de dépense, positif en couleur d'entrée.
           ...(metric === "net" && chart === "bar"
@@ -184,9 +263,13 @@ export const analyticsChartOption = (
   data,
   { metric, chart },
   tokens,
-  ranks = null
+  ranks = null,
+  pack = null
 ) => {
-  if (chart === "pie") return pieOption(data, metric, tokens, ranks);
+  if (chart === "pie" || chart === "donut")
+    return pieOption(data, metric, tokens, ranks, pack, chart === "donut");
+  if (chart === "mosaic")
+    return mosaicOption(data, metric, tokens, ranks, pack);
   const labels = data.buckets.map((bucket) =>
     bucketLabel(bucket, data.groupBy)
   );

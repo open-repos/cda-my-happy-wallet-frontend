@@ -226,6 +226,21 @@ export const RemainingToLive = ({ section, period }) => {
       ? null
       : periodDifference(comparison.difference, period, share.days);
   const currentMonth = budgetComparison(summary, "mois");
+  const progress = comparison.progress;
+  const low =
+    comparison.theoretical.amount > 0 && progress != null && progress <= 25;
+  const critical =
+    share.amount != null && (share.amount <= 0 || (low && progress <= 10));
+  const gaugeState =
+    share.amount < 0
+      ? "Budget dépassé"
+      : share.amount === 0
+      ? "Budget épuisé"
+      : critical
+      ? "Reste à vivre presque épuisé"
+      : low
+      ? "Reste à vivre faible"
+      : null;
   return (
     <>
       {announcement}
@@ -254,19 +269,27 @@ export const RemainingToLive = ({ section, period }) => {
               : formatMoney(comparison.theoretical.amount, summary.currency)}
           </span>
         </div>
-        {comparison.progress !== null && (
-          <progress
-            className="home-budget__progress"
-            max="100"
-            value={comparison.progress}
-            aria-label={`Reste à vivre actualisé ${formatMoney(
-              share.amount,
-              summary.currency
-            )} sur ${formatMoney(
-              comparison.theoretical.amount,
-              summary.currency
-            )} théorique`}
-          />
+        {progress !== null && (
+          <div
+            className="home-budget__gauge"
+            data-tone={critical ? "critical" : low ? "low" : "normal"}
+          >
+            <progress
+              className="home-budget__progress"
+              max="100"
+              value={progress}
+              aria-label={`Reste à vivre actualisé ${formatMoney(
+                share.amount,
+                summary.currency
+              )} sur ${formatMoney(
+                comparison.theoretical.amount,
+                summary.currency
+              )} théorique`}
+            />
+            {gaugeState && (
+              <p className="home-budget__gauge-state">{gaugeState}</p>
+            )}
+          </div>
         )}
         {difference && (
           <p className="home-budget__difference">

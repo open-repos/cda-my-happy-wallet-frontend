@@ -2,10 +2,7 @@ import { ActionButton } from "../Actions/ActionButton";
 import { SavingsTrajectorySimulation } from "./SavingsTrajectorySimulation";
 import React, { useMemo, useState } from "react";
 import { EChart } from "../charts/EChart";
-import {
-  goalGaugeOption,
-  goalTrajectoryOption,
-} from "../charts/goalTrajectoryChartOptions";
+import { goalTrajectoryOption } from "../charts/goalTrajectoryChartOptions";
 import { useChartTokens } from "../charts/useChartTokens";
 import {
   formatMoney,
@@ -26,10 +23,6 @@ export const FinancialGoalCard = ({ goal, onEdit, onRefresh }) => {
   const tokens = useChartTokens();
   const [horizon, setHorizon] = useState(12);
   const percent = goalPercent(goal);
-  const gauge = useMemo(
-    () => goalGaugeOption(percent, tokens),
-    [percent, tokens]
-  );
   const points = useMemo(
     () => goalTrajectoryPoints(goal, horizon),
     [goal, horizon]
@@ -55,18 +48,31 @@ export const FinancialGoalCard = ({ goal, onEdit, onRefresh }) => {
       <div className="goal-card__layout">
         <div className="goal-card__summary">
           <div className="goal-card__gauge">
-            <EChart
-              className="goal-card__gauge-chart"
-              option={gauge}
-              label={`${percent} % de l’objectif ${
+            <div
+              className="goal-card__ring"
+              role="img"
+              aria-label={`${percent} % de l’objectif ${
                 goal.title
               } atteint : ${money(goal.savedAmount)} sur ${money(
                 goal.targetAmount
               )}`}
-            />
-            <p className="goal-card__gauge-label" aria-hidden="true">
-              <strong>{percent} %</strong>
-              <span>déjà constitués</span>
+            >
+              <svg viewBox="0 0 48 48" aria-hidden="true">
+                <circle cx="24" cy="24" r="20" />
+                <circle
+                  cx="24"
+                  cy="24"
+                  r="20"
+                  pathLength="100"
+                  strokeDasharray={`${Math.min(100, Math.max(0, percent))} 100`}
+                  transform="rotate(-90 24 24)"
+                />
+              </svg>
+              <strong aria-hidden="true">{percent} %</strong>
+            </div>
+            <p>
+              <strong>{money(goal.savedAmount)}</strong> sur{" "}
+              {money(goal.targetAmount)}
             </p>
           </div>
           <p className="goal-card__help">

@@ -16,7 +16,15 @@ const percent = new Intl.NumberFormat("fr-FR", {
  * (zone défilante focalisable). En secteurs, `slices` en fait aussi la
  * légende : pastille de couleur et part de chaque ligne.
  */
-export const AnalyticsTable = ({ data, metric, slices = null }) => {
+export const AnalyticsTable = ({
+  data,
+  metric,
+  slices = null,
+  onSelect,
+  canSelect,
+  activeKey,
+  drillDown,
+}) => {
   const series = data.splitBy === null ? [] : data.buckets[0]?.series ?? [];
   const sliceOf = new Map((slices ?? []).map((slice) => [slice.key, slice]));
   const money = (totals) => formatMoney(totals[metric], data.currency);
@@ -56,39 +64,60 @@ export const AnalyticsTable = ({ data, metric, slices = null }) => {
           </tr>
         </thead>
         <tbody>
-          {data.buckets.map((bucket) => (
-            <tr key={bucket.key}>
-              <th scope="row">
+          {data.buckets.map((bucket) => {
+            const label = bucketLabel(bucket, data.groupBy);
+            return (
+              <tr key={bucket.key}>
+                <th scope="row">
+                  {slices && (
+                    <span
+                      className="analytics-table__swatch"
+                      style={{
+                        backgroundColor:
+                          sliceOf.get(bucket.key)?.color ?? "transparent",
+                      }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {(bucket.emoji || bucket.icon) && (
+                    <>
+                      <CategoryMark category={bucket} />{" "}
+                    </>
+                  )}
+                  {onSelect && canSelect(bucket.key) ? (
+                    <button
+                      type="button"
+                      className="analytics-table__open"
+                      aria-label={
+                        drillDown
+                          ? `Voir les sous-catégories de ${label}`
+                          : `Voir le détail de ${label}`
+                      }
+                      aria-pressed={
+                        drillDown ? undefined : activeKey === bucket.key
+                      }
+                      onClick={() => onSelect(bucket.key)}
+                    >
+                      {label}
+                    </button>
+                  ) : (
+                    label
+                  )}
+                </th>
+                {(bucket.series ?? []).map((serie) => (
+                  <td key={serie.key}>{money(serie)}</td>
+                ))}
+                <td>{money(bucket)}</td>
                 {slices && (
-                  <span
-                    className="analytics-table__swatch"
-                    style={{
-                      backgroundColor:
-                        sliceOf.get(bucket.key)?.color ?? "transparent",
-                    }}
-                    aria-hidden="true"
-                  />
+                  <td>
+                    {sliceOf.has(bucket.key)
+                      ? percent.format(sliceOf.get(bucket.key).share)
+                      : "—"}
+                  </td>
                 )}
-                {(bucket.emoji || bucket.icon) && (
-                  <>
-                    <CategoryMark category={bucket} />{" "}
-                  </>
-                )}
-                {bucketLabel(bucket, data.groupBy)}
-              </th>
-              {(bucket.series ?? []).map((serie) => (
-                <td key={serie.key}>{money(serie)}</td>
-              ))}
-              <td>{money(bucket)}</td>
-              {slices && (
-                <td>
-                  {sliceOf.has(bucket.key)
-                    ? percent.format(sliceOf.get(bucket.key).share)
-                    : "—"}
-                </td>
-              )}
-            </tr>
-          ))}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

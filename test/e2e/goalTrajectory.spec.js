@@ -15,9 +15,7 @@ for (const theme of ["light", "dark"]) {
       );
       await page.goto("/objectifs-evenements");
       const card = page.getByRole("article", { name: "Vélo", exact: true });
-      await expect(
-        card.locator(".goal-card__gauge-chart canvas")
-      ).toBeVisible();
+      await expect(card.locator(".goal-card__ring svg")).toBeVisible();
       await expect(
         card.locator(".goal-trajectory__chart canvas")
       ).toBeVisible();

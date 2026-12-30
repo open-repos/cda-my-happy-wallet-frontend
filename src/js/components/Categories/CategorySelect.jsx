@@ -1,7 +1,13 @@
 import React from "react";
 import { ChoiceSelect } from "../Fields/ChoiceSelect";
 import { CategoryLabel } from "./CategoryLabel";
-import { categoryPath, indexCategories } from "../../utils/categoryHierarchy";
+import {
+  categoriesInTreeOrder,
+  categoryPath,
+  indexCategories,
+} from "../../utils/categoryHierarchy";
+
+const order = new Intl.Collator("fr", { sensitivity: "base", numeric: true });
 
 /** Domain adapter: existing category records and form change-event contract. */
 export const CategorySelect = ({
@@ -11,7 +17,14 @@ export const CategorySelect = ({
   placeholder = "Choisir une catégorie",
   ...props
 }) => {
-  const choices = [{ id: "", name: placeholder }, ...categories];
+  const byId = indexCategories(categories);
+  const choices = [
+    { id: "", name: placeholder },
+    ...categoriesInTreeOrder(
+      [...categories].sort((a, b) => order.compare(a.name, b.name)),
+      byId
+    ),
+  ];
   if (
     value !== "" &&
     value != null &&
@@ -22,11 +35,11 @@ export const CategorySelect = ({
       name: "Catégorie indisponible",
       ...currentCategory,
     });
-  const byId = indexCategories(categories);
   return (
     <ChoiceSelect
       name="categoryId"
       aria-label="Catégorie"
+      searchLabel="Rechercher une catégorie"
       {...props}
       value={value}
       options={choices.map((category) => {
@@ -34,6 +47,7 @@ export const CategorySelect = ({
         return {
           value: String(category.id),
           label,
+          child: byId.has(category.parentId),
           category: { ...category, name: label },
         };
       })}

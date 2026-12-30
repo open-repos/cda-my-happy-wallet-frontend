@@ -11,14 +11,15 @@
 .categories-list__item {
   display: flex;
   align-items: center;
-  gap: var(--ds-primitive-space-3);
-  padding: var(--ds-primitive-space-3) 0;
+  gap: var(--ds-primitive-space-1);
+  padding: var(--ds-primitive-space-1) 0;
   border-bottom: var(--ds-border-width-default) solid
     var(--ds-color-border-subtle);
 }
 
 .categories-list__item--child {
   padding-inline-start: var(--ds-primitive-space-4);
+  border-inline-start: 1px solid var(--ds-color-border-subtle);
 }
 
 .categories-list__item:last-child {

@@ -15,7 +15,10 @@ import { LiveMessage } from "../components/LiveMessage";
 import { useAnnouncesLoading } from "../hooks/useAnnouncesLoading";
 import { EChart } from "../components/charts/EChart";
 import { useChartTokens } from "../components/charts/useChartTokens";
-import { budgetForecastChartOption } from "../components/charts/budgetForecastChartOptions";
+import {
+  budgetForecastChartOption,
+  signedForecastMoney,
+} from "../components/charts/budgetForecastChartOptions";
 import { SimulationPanel } from "../components/Simulation/SimulationPanel";
 import {
   SimulationToggle,
@@ -44,7 +47,8 @@ export default function UpcomingMonths() {
   const quickAdd = useQuickAdd();
   const today = forecastToday();
   const [from, setFrom] = useState(today.slice(0, 7));
-  const [months, setMonths] = useState(12);
+  const [months, setMonths] = useState(6);
+  const [selectedMonth, setSelectedMonth] = useState(null);
   const query = { from, months, currency: "EUR" };
   const problem = forecastQueryProblem(query, today);
   const forecast = useBudgetForecast(query, problem);
@@ -56,6 +60,12 @@ export default function UpcomingMonths() {
   );
   const tokens = useChartTokens();
   const data = forecast.data;
+  const focusedMonth =
+    data?.months.find(({ month }) => month === selectedMonth) ??
+    data?.months.find(
+      ({ forecastRemaining }) => Number(forecastRemaining) < 0
+    ) ??
+    data?.months[0];
   const option = useMemo(
     () =>
       budgetForecastChartOption(
@@ -108,19 +118,25 @@ export default function UpcomingMonths() {
             />
           </label>
           <label htmlFor="forecast-months">
-            Horizon de prévision
-            <select
+            <span>
+              <span id="forecast-horizon-label">Horizon de prévision</span>{" "}
+              <span aria-hidden="true">· {months} mois</span>
+            </span>
+            <input
               id="forecast-months"
+              type="range"
+              min="1"
+              max="24"
+              aria-labelledby="forecast-horizon-label"
+              aria-valuetext={`${months} mois`}
               value={months}
               disabled={simulation.mutationStatus === "loading"}
               onChange={(event) => setMonths(Number(event.target.value))}
-            >
-              {[3, 6, 12, 24].map((count) => (
-                <option value={count} key={count}>
-                  {count} mois
-                </option>
-              ))}
-            </select>
+            />
+            <span className="budget-forecast__range-limits">
+              <span>1 mois</span>
+              <span>24 mois</span>
+            </span>
           </label>
         </div>
         <SimulationToggle compact />
@@ -191,7 +207,44 @@ export default function UpcomingMonths() {
               className="budget-forecast__chart"
               option={option}
               label="Reste prévisionnel de fin de mois. Les montants détaillés sont disponibles dans le tableau suivant."
+              onItemClick={({ dataIndex }) =>
+                setSelectedMonth(data.months[dataIndex]?.month)
+              }
             />
+            <p className="budget-help">
+              Au-dessus de zéro, excédent. En dessous, déficit. Montants en{" "}
+              {data.currency}.
+            </p>
+            {focusedMonth && (
+              <div className="budget-forecast__month">
+                <label htmlFor="forecast-selected-month">
+                  Mois à consulter
+                </label>
+                <select
+                  id="forecast-selected-month"
+                  value={focusedMonth.month}
+                  onChange={(event) => setSelectedMonth(event.target.value)}
+                >
+                  {data.months.map(({ month }) => (
+                    <option key={month} value={month}>
+                      {monthLabel(month)}
+                    </option>
+                  ))}
+                </select>
+                <p aria-live="polite">
+                  {monthLabel(focusedMonth.month)} ·{" "}
+                  <strong>
+                    {signedForecastMoney(
+                      focusedMonth.forecastRemaining,
+                      data.currency
+                    )}
+                  </strong>
+                  {Number(focusedMonth.forecastRemaining) < 0
+                    ? " · Solde négatif"
+                    : ""}
+                </p>
+              </div>
+            )}
             {data.months.some(
               (month) => Number(month.forecastRemaining) < 0
             ) && (

@@ -370,16 +370,17 @@ for (const viewport of viewports) {
     await expect(page).toHaveURL(/\/analyses\?metric=expense&groupBy=category/);
     await expect(page.getByRole("heading", { name: "Analyses" })).toBeVisible();
 
-    // Défaut : dépenses du mois par catégorie, en secteurs.
+    // Défaut : dépenses du mois par catégorie, en mosaïque.
     await expect(page.locator(".analytics-chart canvas")).toBeVisible();
     await expect(
-      page.getByRole("img", { name: /^Graphique en secteurs : dépenses/ })
+      page.getByRole("img", { name: /^Graphique en mosaïque : dépenses/ })
     ).toBeVisible();
     await expect(
       page.getByRole("table", { name: "Dépenses par catégorie" })
     ).toContainText("Alimentation");
 
     // Mois ventilés par catégorie, en barres empilées, sur 12 mois.
+    await page.locator(".analytics__filters summary").click();
     await page.getByLabel("Regrouper par").selectOption("month");
     await page.getByLabel("Ventiler").selectOption("category");
     await page.getByLabel("Période").selectOption("12m");
@@ -420,7 +421,9 @@ for (const viewport of viewports) {
     const card = page.getByRole("article", { name: "Vélo" });
     await expect(card).toContainText("Sans échéance");
     await expect(card).toContainText("avril 2027");
-    await expect(card.locator(".goal-card__gauge-chart canvas")).toBeVisible();
+    await expect(
+      card.getByRole("img", { name: /25 % de l’objectif Vélo atteint/ })
+    ).toBeVisible();
     await expect(card.locator(".goal-trajectory__chart canvas")).toBeVisible();
 
     await page.getByRole("button", { name: "Ajouter un objectif" }).click();
@@ -506,7 +509,7 @@ for (const viewport of viewports) {
     await expect(list.locator("svg.category-icon")).toHaveCount(2);
 
     await page.getByRole("button", { name: "Modifier Alimentation" }).click();
-    await page.getByRole("button", { name: "Supprimer" }).click();
+    await page.getByRole("button", { name: "Supprimer", exact: true }).click();
     await page.getByRole("button", { name: "Oui, supprimer" }).click();
     await expect(page.getByRole("alert").first()).toContainText(
       "Cette catégorie est utilisée par des opérations"
@@ -645,7 +648,7 @@ for (const theme of ["light", "dark"]) {
 
     await page.getByRole("button", { name: "Fermer le formulaire" }).click();
     await page.getByRole("button", { name: "Modifier Alimentation" }).click();
-    await page.getByRole("button", { name: "Supprimer" }).click();
+    await page.getByRole("button", { name: "Supprimer", exact: true }).click();
     expect(
       // The confirmation opens in a modal alert dialog: its text sits on the
       // dialog surface.

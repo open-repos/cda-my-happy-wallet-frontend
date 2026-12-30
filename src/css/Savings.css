@@ -118,6 +118,27 @@
 .savings-row > strong {
   font-size: var(--ds-primitive-font-size-xl);
 }
+.savings-account__identity {
+  justify-content: flex-start;
+}
+.savings-account__identity > div {
+  min-width: 0;
+}
+.savings-account__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  font-size: 1.3rem;
+  background: var(--ds-color-background-canvas);
+  border-radius: var(--ds-radius-control);
+}
+.savings-account__balance {
+  display: block;
+  font-size: var(--ds-primitive-font-size-xl);
+  font-variant-numeric: tabular-nums;
+}
 .savings-row span,
 .savings-goal p {
   color: var(--ds-color-text-secondary);

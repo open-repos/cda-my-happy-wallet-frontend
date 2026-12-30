@@ -30,11 +30,13 @@ export const SPLITS = [
 ];
 
 export const CHART_TYPES = [
+  { value: "mosaic", label: "Mosaïque" },
   { value: "bar", label: "Barres" },
   { value: "stacked", label: "Barres empilées" },
   { value: "line", label: "Lignes" },
   { value: "area", label: "Aires" },
-  { value: "pie", label: "Secteurs" },
+  { value: "pie", label: "Camembert" },
+  { value: "donut", label: "Anneau" },
 ];
 
 export const PERIODS = [
@@ -106,6 +108,8 @@ export const resolvePeriod = (preset, today) => {
  * net, qui peut être négatif.
  */
 export const allowedChartTypes = (groupBy, splitBy, metric) => {
+  if (groupBy === "category" && metric !== "net")
+    return ["mosaic", "pie", "donut", "bar", "stacked"];
   if (!isTemporal(groupBy)) return metric === "net" ? ["bar"] : ["pie", "bar"];
   return splitBy === "none"
     ? ["bar", "line", "area"]

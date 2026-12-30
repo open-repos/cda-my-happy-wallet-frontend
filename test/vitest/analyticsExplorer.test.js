@@ -13,12 +13,12 @@ const TODAY = "2026-10-11";
 const parse = (query) => parseExplorerParams(new URLSearchParams(query), TODAY);
 
 describe("parseExplorerParams", () => {
-  it("defaults to this month's expenses by category in a pie", () => {
+  it("defaults to this month's expenses by category in a mosaic", () => {
     expect(parse("")).toEqual({
       metric: "expense",
       groupBy: "category",
       splitBy: "none",
-      chart: "pie",
+      chart: "mosaic",
       period: "month",
       from: "2026-10-01",
       to: "2026-10-31",
@@ -115,8 +115,11 @@ describe("allowedChartTypes", () => {
       "area",
     ]);
     expect(allowedChartTypes("category", "none", "income")).toEqual([
+      "mosaic",
       "pie",
+      "donut",
       "bar",
+      "stacked",
     ]);
     expect(allowedChartTypes("kind", "none", "net")).toEqual(["bar"]);
   });

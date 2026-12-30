@@ -92,10 +92,11 @@ export const analyticsErrorCode = (error) => {
 };
 
 export const analyticsService = {
-  async operations(query) {
+  async operations(query, { signal } = {}) {
     const response = await apiPrivate.get("/analytics/operations", {
       params: query,
       withCredentials: true,
+      ...(signal ? { signal } : {}),
     });
     return parseAnalytics(response.data?.data);
   },
