@@ -235,13 +235,16 @@ const Analyses = () => {
 
   // Les dates saisies remplacent l'entrée d'historique au lieu d'en ajouter.
   const update = (changes, { replace = false } = {}) => {
-    const next = { ...state, ...changes };
+    // L'URL est mise à jour avant le rendu du routeur. Partir de celle-ci
+    // conserve les filtres même si deux sélections se suivent rapidement.
+    const current = new URLSearchParams(window.location.search);
+    const next = { ...parseExplorerParams(current, today), ...changes };
     // Normalise les combinaisons incompatibles avant d'écrire l'URL.
     const params = toSearchParams(
       parseExplorerParams(toSearchParams(next), today)
     );
     for (const key of ["view", "envelopeMonth", "occurrence"]) {
-      if (searchParams.has(key)) params.set(key, searchParams.get(key));
+      if (current.has(key)) params.set(key, current.get(key));
     }
     setSearchParams(params, { replace });
   };
@@ -253,7 +256,7 @@ const Analyses = () => {
     ({ id }) => id === state.parentCategoryId
   )?.name;
   const chooseView = (view) => {
-    const params = new URLSearchParams(searchParams);
+    const params = new URLSearchParams(window.location.search);
     params.set("view", view);
     setSearchParams(params);
   };
