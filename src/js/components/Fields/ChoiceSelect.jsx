@@ -215,15 +215,9 @@ export const ChoiceSelect = ({
                 className={`choice-select__option${
                   index === active ? " choice-select__option--active" : ""
                 }`}
-                onPointerDown={(e) => {
-                  if (
-                    e.pointerType === "mouse" ||
-                    e.currentTarget
-                      .closest(".choice-select__list")
-                      ?.contains(document.activeElement)
-                  )
-                    e.preventDefault();
-                }}
+                // Garde le focus sur la recherche. Annuler le pointerdown
+                // empêche WebKit de produire le clic après un toucher.
+                onMouseDown={(e) => e.preventDefault()}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
