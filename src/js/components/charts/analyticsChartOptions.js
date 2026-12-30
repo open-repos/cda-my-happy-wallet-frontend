@@ -152,10 +152,17 @@ const compositionData = (slices, pack) =>
   });
 
 const compositionLabel = ({ data }, mosaic = false) => {
-  const { share, mark, name } = data;
-  if (share < 0.035) return "";
+  const { share, mark, name } = data ?? {};
+  // ECharts can request a label for its virtual treemap root.
+  if (!Number.isFinite(share) || share < 0.035) return "";
   const short = [mark, percent.format(share)].filter(Boolean).join(" ");
-  if (share < 0.15 || (!mosaic && name.length > 18)) return short;
+  if (
+    typeof name !== "string" ||
+    !name ||
+    share < 0.15 ||
+    (!mosaic && name.length > 18)
+  )
+    return short;
   return `${short}\n${name.replace(/[{}]/g, "")}`;
 };
 
