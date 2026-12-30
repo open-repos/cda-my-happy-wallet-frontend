@@ -54,5 +54,6 @@ describe("forecast presentation", () => {
     ]);
     expect(option.animation).toBe(false);
     expect(option.xAxis.data).toEqual(["octobre 2026", "novembre 2026"]);
+    expect(option.xAxis.axisLabel.formatter("novembre 2026", 0)).toBe("nov.");
   });
 });

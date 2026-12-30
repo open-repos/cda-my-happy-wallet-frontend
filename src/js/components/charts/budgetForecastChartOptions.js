@@ -12,6 +12,16 @@ const shortMonth = new Intl.DateTimeFormat("fr-FR", {
   timeZone: "UTC",
 });
 
+const monthAxisFormatter = (months) => {
+  const labels = new Map(
+    months.map(({ month }) => [
+      monthLabel(month),
+      shortMonth.format(new Date(`${month}-01T00:00:00Z`)),
+    ])
+  );
+  return (label) => labels.get(label) ?? label;
+};
+
 export const budgetForecastChartOption = (months, currency, tokens) => ({
   aria: { enabled: false },
   animation: !tokens.reducedMotion,
@@ -39,12 +49,7 @@ export const budgetForecastChartOption = (months, currency, tokens) => ({
       color: tokens.text,
       rotate: 0,
       hideOverlap: true,
-      formatter: (_label, index) => {
-        const month = months[index]?.month;
-        return month
-          ? shortMonth.format(new Date(`${month}-01T00:00:00Z`))
-          : _label;
-      },
+      formatter: monthAxisFormatter(months),
     },
     axisTick: { alignWithLabel: true },
     axisLine: { lineStyle: { color: tokens.grid } },
