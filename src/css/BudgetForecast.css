@@ -25,7 +25,7 @@
 }
 .budget-forecast__filters input[type="range"] {
   width: min(18rem, 100%);
-  min-width: 10rem;
+  min-width: 0;
   padding: 0;
   accent-color: var(--ds-color-data-income);
 }

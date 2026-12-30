@@ -47,8 +47,13 @@
 }
 .analytics__views {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-top: 0.75rem;
+}
+.analytics__views button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .analytics__views button[aria-pressed="false"] {
   color: var(--ds-color-text-primary);

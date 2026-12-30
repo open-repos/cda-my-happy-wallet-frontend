@@ -118,8 +118,10 @@ export default function UpcomingMonths() {
             />
           </label>
           <label htmlFor="forecast-months">
-            <span id="forecast-horizon-label">Horizon de prévision</span>{" "}
-            <span aria-hidden="true">· {months} mois</span>
+            <span>
+              <span id="forecast-horizon-label">Horizon de prévision</span>{" "}
+              <span aria-hidden="true">· {months} mois</span>
+            </span>
             <input
               id="forecast-months"
               type="range"

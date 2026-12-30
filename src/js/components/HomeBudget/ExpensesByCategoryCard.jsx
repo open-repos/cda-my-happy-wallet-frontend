@@ -155,7 +155,7 @@ export const ExpensesByCategoryCard = ({ section, currency }) => {
         </Link>
         <Link
           className="home-budget__link"
-          to="/analyses?metric=expense&groupBy=category&splitBy=none&chart=pie&period=month"
+          to="/analyses?metric=expense&groupBy=category&splitBy=none&chart=mosaic&period=month"
         >
           Explorer mes dépenses
         </Link>

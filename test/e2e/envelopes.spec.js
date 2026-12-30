@@ -69,6 +69,9 @@ for (const width of [320, 390, 768, 1440])
       await expect(card).toContainText("Somme des dépassements mensuels");
       await fits(page);
       await page.goto("/analyses");
+      await page
+        .getByRole("button", { name: "Enveloppes", exact: true })
+        .click();
       await expect(
         page.getByRole("heading", { name: "Tendance par catégorie" })
       ).toBeVisible();
