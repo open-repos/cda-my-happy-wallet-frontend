@@ -17,7 +17,7 @@ const errorMessages = {
   CATEGORY_NAME_CONFLICT:
     "Une catégorie porte déjà ce nom. Choisissez-en un autre.",
   CATEGORY_IN_USE:
-    "Cette catégorie est utilisée par des opérations ou contient des sous-catégories.",
+    "Cette catégorie est utilisée par des opérations ou contient des sous-catégories. Reclassez les opérations ou déplacez les sous-catégories avant de réessayer.",
   CATEGORY_NOT_FOUND: "Cette catégorie n’existe plus. La liste est actualisée.",
   INVALID_CATEGORY_PARENT: "Choisissez une catégorie principale disponible.",
   INVALID_CATEGORY_EMOJI: "Saisissez un seul emoji complet.",

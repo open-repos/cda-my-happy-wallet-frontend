@@ -254,7 +254,7 @@ describe("Home reste à vivre", () => {
       screen.getByRole("link", { name: "Explorer mes dépenses" })
     ).toHaveAttribute(
       "href",
-      "/analyses?metric=expense&groupBy=category&splitBy=none&chart=pie&period=month"
+      "/analyses?metric=expense&groupBy=category&splitBy=none&chart=mosaic&period=month"
     );
   });
 

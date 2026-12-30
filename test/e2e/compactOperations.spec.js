@@ -48,6 +48,9 @@ for (const width of [320, 390, 768, 1440])
         name: "Supprimer Courses",
         exact: true,
       });
+      expect(
+        Math.abs((await edit.boundingBox()).y - (await remove.boundingBox()).y)
+      ).toBeLessThan(2);
       const dangerStyle = await remove.evaluate((el) => {
         const s = getComputedStyle(el);
         return {
@@ -56,11 +59,28 @@ for (const width of [320, 390, 768, 1440])
           bg: s.backgroundColor,
         };
       });
-      expect(dangerStyle.border).toBeGreaterThanOrEqual(1);
+      expect(dangerStyle.border).toBe(0);
       expect(dangerStyle.color).not.toBe(dangerStyle.bg);
       expect(dangerStyle.color).not.toBe(
         await edit.evaluate((el) => getComputedStyle(el).color)
       );
+      const density = page.getByRole("button", { name: "Vue compacte" });
+      await density.click();
+      await expect(density).toHaveAttribute("aria-pressed", "true");
+      const row = edit.locator("xpath=ancestor::tr");
+      const cells = await row
+        .locator(
+          "th, .compact-money-table__amount, .compact-money-table__actions"
+        )
+        .evaluateAll((nodes) =>
+          nodes.map((node) => {
+            const { top, bottom } = node.getBoundingClientRect();
+            return (top + bottom) / 2;
+          })
+        );
+      expect(Math.max(...cells) - Math.min(...cells)).toBeLessThan(8);
+      await fits(page);
+      await density.click();
       if (width === 1440) {
         await page.mouse.move(0, 0);
         await expect(edit.locator("..")).toHaveCSS("opacity", "1");

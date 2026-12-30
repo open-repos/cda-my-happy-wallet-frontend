@@ -21,21 +21,29 @@ Types proposés :
 
 - temps sans ventilation : barres, lignes, aires ;
 - temps ventilé : barres empilées, lignes, aires empilées ;
-- catégorie ou type : secteurs et barres horizontales; barres seules pour le
-  solde net, qui peut être négatif.
+- catégorie : mosaïque, camembert, anneau et barres horizontales. Les colonnes
+  empilées comparent la répartition des sous-catégories entre les catégories ;
+- solde net par catégorie ou par type : barres horizontales signées.
 
 Les choix sont dans l'URL (`metric`, `groupBy`, `splitBy`, `chart`,
-`period`, `from`, `to`, `parentCategoryId`) : un lien partagé ou le retour arrière restaurent la
-vue. Une valeur invalide ou incompatible prend sa valeur par défaut (dépenses
-du mois par catégorie, en secteurs). Les presets couvrent des mois complets et
+`period`, `from`, `to`, `parentCategoryId`, `view`). Un lien partagé ou le retour
+arrière restaure la vue. Une valeur invalide ou incompatible revient aux
+dépenses du mois par catégorie en mosaïque. Les raccourcis couvrent des mois complets et
 la date du jour suit l'horloge `Europe/Paris`.
 
-Le sélecteur natif « Catégorie à détailler » apparaît dans le regroupement
-par catégorie. Il conserve l'indicateur, les dates et le type de graphique.
+Le sélecteur « Catégorie à détailler », le graphique et le tableau ouvrent
+le détail. « Vue globale » ramène à la répartition par catégorie. L’indicateur,
+les dates et le type de graphique restent sélectionnés.
 L'API agrège les montants par catégorie principale en vue globale et par
 sous-catégorie dans le détail, avec « Sans sous-catégorie » pour les opérations
 affectées directement au parent. Le graphique et le tableau partagent ces
 montants. Une ligne enfant affiche son chemin et son visuel.
+
+Les colonnes utilisent les agrégats de sous-catégories existants. Les demandes
+partent par groupes de quatre et sont annulées quand la vue change. Le
+graphique n’affiche une composition que si la somme des segments correspond au
+total de sa catégorie. La part se lit par catégorie et l’échelle peut
+comparer les montants ou les parts à 100 %.
 
 ## Bornes et états
 

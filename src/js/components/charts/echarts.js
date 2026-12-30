@@ -4,7 +4,13 @@
  * l'enregistrer ici.
  */
 import * as echarts from "echarts/core";
-import { BarChart, GaugeChart, LineChart, PieChart } from "echarts/charts";
+import {
+  BarChart,
+  GaugeChart,
+  LineChart,
+  PieChart,
+  TreemapChart,
+} from "echarts/charts";
 import {
   DataZoomInsideComponent,
   DataZoomSliderComponent,
@@ -20,6 +26,7 @@ echarts.use([
   GaugeChart,
   LineChart,
   PieChart,
+  TreemapChart,
   DataZoomInsideComponent,
   DataZoomSliderComponent,
   GridComponent,

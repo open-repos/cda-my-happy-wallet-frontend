@@ -58,12 +58,12 @@ const OccurrenceItem = ({ occurrence, disabled, onRealize, onCancel }) => (
         type="button"
         className="monthly-event-button monthly-event-button--secondary"
         disabled={disabled}
-        onClick={() => onCancel(occurrence)}
+        onClick={(event) => onCancel(occurrence, event.currentTarget)}
         aria-label={`Annuler ${occurrence.title} du ${longDate(
           occurrence.occurrenceDate
         )}`}
       >
-        Annuler
+        Annuler l’échéance
       </ActionButton>
     </div>
   </li>

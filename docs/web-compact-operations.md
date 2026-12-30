@@ -5,6 +5,11 @@ opérations ponctuelles et fixes. Le mobile déplie les détails dans la liste e
 touchant le libellé. Le signe du montant et le libellé du type complètent la
 couleur. Les catégories et icônes personnelles sont conservées.
 
+« Vue compacte » conserve le libellé, le sens, le montant signé et les actions
+sur la même ligne. Le libellé ouvre le détail. Le crayon et la poubelle restent
+accessibles directement. Sur un écran tactile, le glissement à gauche met en
+évidence ces actions à droite et le glissement inverse les replie.
+
 Depuis #361, le tri et les filtres se règlent depuis les en-têtes de colonnes
 ou le panneau « Trier et filtrer » : voir [web-table-headers.md](web-table-headers.md).
 Pour les opérations ponctuelles, ils sont appliqués par l’API sur toute la

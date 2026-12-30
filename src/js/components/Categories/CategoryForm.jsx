@@ -47,6 +47,7 @@ export const CategoryForm = ({
   isSaving,
   onCancel,
   onDelete,
+  deleteError,
   onSave,
 }) => {
   const [name, setName] = useState(category?.name ?? "");
@@ -326,6 +327,7 @@ export const CategoryForm = ({
             <ConfirmDialog
               label={`Supprimer « ${category.name} » ?`}
               busy={isSaving}
+              error={deleteError}
               onCancel={() => setIsConfirmingDelete(false)}
             >
               <div className="one-off-delete-confirmation">

@@ -2,6 +2,8 @@ import { MutationMessage } from "../components/Notifications/MutationMessage";
 import { ActionButton } from "../components/Actions/ActionButton";
 import React, { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBullseye, faCalendarDays } from "@fortawesome/free-solid-svg-icons";
 import addIcon from "../../assets/icons/add.svg";
 import { FinancialGoalsSection } from "../components/FinancialGoals/FinancialGoalsSection";
 import { MonthlyEventForm } from "../components/MonthlyEvents/MonthlyEventForm";
@@ -40,12 +42,29 @@ function Objectifs() {
   return (
     <main className="objEv-container monthly-events-page">
       <h1 className="objectives-page-title">Objectifs et événements</h1>
+      <nav className="objectives-page-links" aria-label="Aller à la section">
+        <a
+          className="monthly-event-button monthly-event-button--secondary"
+          href="#goals-title"
+        >
+          <FontAwesomeIcon icon={faBullseye} aria-hidden="true" /> Objectifs
+        </a>
+        <a
+          className="monthly-event-button monthly-event-button--secondary"
+          href="#monthly-events-title"
+        >
+          <FontAwesomeIcon icon={faCalendarDays} aria-hidden="true" />{" "}
+          Événements
+        </a>
+      </nav>
       <SimulationControls />
       <FinancialGoalsSection initialGoalId={adjustedGoalId} />
       <header className="monthly-events-header">
         <div>
           <p className="monthly-events-eyebrow">Prévisions</p>
-          <h2>Événements mensuels</h2>
+          <h2 id="monthly-events-title" tabIndex={-1}>
+            Événements mensuels
+          </h2>
           <p>
             Anticipez les entrées et dépenses qui influenceront votre budget.
           </p>

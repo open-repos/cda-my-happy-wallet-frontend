@@ -170,6 +170,7 @@ export const FixedOperations = () => {
     <div className="fixed-operations__row-actions">
       <ActionButton
         action="edit"
+        iconOnly
         type="button"
         className="one-off-button one-off-button--secondary fixed-operations__icon-action"
         disabled={busy || Boolean(editor) || Boolean(deleting)}
@@ -181,6 +182,7 @@ export const FixedOperations = () => {
       </ActionButton>
       <ActionButton
         action="delete"
+        iconOnly
         type="button"
         className="one-off-button one-off-button--secondary fixed-operations__icon-action inline-icon-action"
         disabled={busy || Boolean(editor) || Boolean(deleting)}

@@ -6,6 +6,7 @@ import React, {
   useState,
 } from "react";
 import { useAnchoredPopup } from "../../hooks/useAnchoredPopup";
+import { foldText as fold } from "../../utils/filterOptions";
 import "../../../css/ChoiceSelect.css";
 
 /** Icon listbox, kept inside the parent dialog's DOM/focus scope.
@@ -17,6 +18,7 @@ export const ChoiceSelect = ({
   form,
   options,
   renderOption = (option) => option.label,
+  searchLabel,
   value,
   onChange,
   disabled = false,
@@ -32,13 +34,25 @@ export const ChoiceSelect = ({
     list = useRef(null);
   const [open, setOpen] = useState(false),
     [active, setActive] = useState(0);
+  const [query, setQuery] = useState("");
   const prefix = useRef({ text: "", time: 0 });
   const selected = Math.max(
     0,
     options.findIndex((c) => String(c.value) === String(value ?? ""))
   );
+  const needle = fold(query.trim());
+  const visible = needle
+    ? options.filter(
+        ({ label }) =>
+          fold(label)
+            .split(/\s+|›/)
+            .some((term) => term.startsWith(needle)) ||
+          fold(label).includes(needle)
+      )
+    : options;
   const close = (restore = false) => {
     setOpen(false);
+    setQuery("");
     if (restore) trigger.current?.focus();
   };
   const show = () => {
@@ -48,8 +62,8 @@ export const ChoiceSelect = ({
     }
   };
   const choose = (index) => {
-    if (disabled) return;
-    const next = String(options[index].value);
+    if (disabled || !visible[index]) return;
+    const next = String(visible[index].value);
     onChange({
       target: { name, value: next },
       currentTarget: { name, value: next },
@@ -83,9 +97,14 @@ export const ChoiceSelect = ({
       return;
     }
     if (e.key === "Tab") {
-      close();
+      if (!searchLabel) close();
       return;
     }
+    if (
+      e.target.tagName === "INPUT" &&
+      !["ArrowDown", "ArrowUp", "Enter"].includes(e.key)
+    )
+      return;
     if (["ArrowDown", "ArrowUp", "Home", "End", "Enter", " "].includes(e.key)) {
       e.preventDefault();
       e.stopPropagation();
@@ -97,13 +116,14 @@ export const ChoiceSelect = ({
         choose(active);
         return;
       }
+      if (!visible.length) return;
       setActive((index) =>
         e.key === "Home"
           ? 0
           : e.key === "End"
-          ? options.length - 1
-          : (index + (e.key === "ArrowDown" ? 1 : -1) + options.length) %
-            options.length
+          ? visible.length - 1
+          : (index + (e.key === "ArrowDown" ? 1 : -1) + visible.length) %
+            visible.length
       );
     } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
@@ -146,7 +166,9 @@ export const ChoiceSelect = ({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-activedescendant={open ? `${listId}-option-${active}` : undefined}
+        aria-activedescendant={
+          open && visible[active] ? `${listId}-option-${active}` : undefined
+        }
         aria-invalid={invalid}
         aria-describedby={[`${controlId}-value`, describedBy]
           .filter(Boolean)
@@ -161,38 +183,61 @@ export const ChoiceSelect = ({
         <span aria-hidden="true">⌄</span>
       </button>
       {open && (
-        <span
-          ref={list}
-          id={listId}
-          role="listbox"
-          aria-label={label}
-          className="choice-select__list"
-          style={placement}
-        >
-          {options.map((category, index) => (
-            <span
-              key={category.value}
-              id={`${listId}-option-${index}`}
-              role="option"
-              aria-selected={index === selected}
-              className={`choice-select__option${
-                index === active ? " choice-select__option--active" : ""
-              }`}
-              onPointerDown={(e) => {
-                if (e.pointerType === "mouse") e.preventDefault();
+        <span className="choice-select__list" style={placement}>
+          {searchLabel && (
+            <input
+              type="search"
+              className="choice-select__search"
+              aria-label={searchLabel}
+              aria-controls={listId}
+              placeholder={searchLabel}
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActive(0);
               }}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                choose(index);
-              }}
-            >
-              <span className="choice-select__content">
-                {renderOption(category)}
+            />
+          )}
+          <span
+            ref={list}
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            className="choice-select__options"
+          >
+            {visible.map((category, index) => (
+              <span
+                key={category.value}
+                id={`${listId}-option-${index}`}
+                role="option"
+                aria-selected={category === options[selected]}
+                data-child={category.child || undefined}
+                className={`choice-select__option${
+                  index === active ? " choice-select__option--active" : ""
+                }`}
+                // Garde le focus sur la recherche. Annuler le pointerdown
+                // empêche WebKit de produire le clic après un toucher.
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  choose(index);
+                }}
+              >
+                <span className="choice-select__content">
+                  {renderOption(category)}
+                </span>
+                <span aria-hidden="true">
+                  {category === options[selected] ? "✓" : ""}
+                </span>
               </span>
-              <span aria-hidden="true">{index === selected ? "✓" : ""}</span>
+            ))}
+          </span>
+          {!visible.length && (
+            <span className="choice-select__empty" role="status">
+              Aucune catégorie trouvée.
             </span>
-          ))}
+          )}
         </span>
       )}
     </span>

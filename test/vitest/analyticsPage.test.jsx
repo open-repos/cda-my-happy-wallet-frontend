@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -129,7 +130,7 @@ describe("Analyses", () => {
     useAnalytics.mockReturnValue(result());
     renderAt("");
 
-    expect(screen.getByLabelText("Type de graphique")).toHaveValue("pie");
+    expect(screen.getByLabelText("Type de graphique")).toHaveValue("mosaic");
     expect(screen.queryByLabelText("Ventiler")).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Regrouper par"), {
@@ -175,6 +176,24 @@ describe("Analyses", () => {
     expect(params().get("from")).toBe("2026-01-01");
     // Une saisie de date remplace l'entrée d'historique.
     expect(screen.getByTestId("navigation").textContent).toBe("REPLACE");
+  });
+
+  it("keeps both changes when filters are selected before the router renders", () => {
+    useAnalytics.mockReturnValue(result());
+    renderAt("?groupBy=month&chart=bar&period=month");
+
+    act(() => {
+      fireEvent.change(screen.getByLabelText("Ventiler"), {
+        target: { value: "category" },
+      });
+      fireEvent.change(screen.getByLabelText("Période"), {
+        target: { value: "12m" },
+      });
+    });
+
+    expect(params().get("splitBy")).toBe("category");
+    expect(params().get("period")).toBe("12m");
+    expect(params().get("chart")).toBe("stacked");
   });
 
   it("explains a range the API would refuse without calling it", async () => {

@@ -5,6 +5,7 @@ export const Button = forwardRef(function Button(
   {
     variant = "secondary",
     icon,
+    iconOnly = false,
     busy = false,
     disabled = false,
     type = "button",
@@ -22,7 +23,9 @@ export const Button = forwardRef(function Button(
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       data-variant={variant}
-      className={`action-button action-button--${variant} ${className}`.trim()}
+      className={`action-button action-button--${variant}${
+        iconOnly ? " action-button--icon-only" : ""
+      } ${className}`.trim()}
     >
       {icon && (
         <span className="action-button__icon" aria-hidden="true">

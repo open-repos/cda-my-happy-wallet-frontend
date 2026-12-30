@@ -1,15 +1,18 @@
 import { DeleteConfirmation } from "../Actions/DeleteConfirmation";
+import { ActionButton } from "../Actions/ActionButton";
 import React, { useRef, useState } from "react";
 import { OneOffOperationList } from "../OneOffOperations/OneOffOperationList";
 import { PendingOccurrences } from "./PendingOccurrences";
 import { formatMoney, longDate } from "./budgetFormat";
 import { LiveMessage } from "../LiveMessage";
 import { useSimulation } from "../Simulation/SimulationContext";
+import { ConfirmDialog } from "../Forms/ConfirmDialog";
 
 /** Reuses the operation inline editor and occurrence commands; owns no persistence. */
 export const CalendarElements = ({ items, budget, disabled, onRealize }) => {
   const [editing, setEditing] = useState(null),
-    [deleting, setDeleting] = useState(null);
+    [deleting, setDeleting] = useState(null),
+    [canceling, setCanceling] = useState(null);
   const returnTo = useRef(null);
   const simulation = useSimulation();
   const restore = () =>
@@ -22,8 +25,43 @@ export const CalendarElements = ({ items, budget, disabled, onRealize }) => {
       )?.focus()
     );
   const real = items.filter((i) => i.operation && i.nature === "real");
+  const closeOccurrence = () => {
+    setCanceling(null);
+    restore();
+  };
   return (
     <>
+      {canceling && (
+        <ConfirmDialog
+          label={`Annuler l’échéance « ${canceling.title} » ?`}
+          busy={disabled}
+          error={budget.mutationStatus === "error" ? budget.message.text : ""}
+          onCancel={closeOccurrence}
+        >
+          <p>
+            {canceling.title} · {longDate(canceling.occurrenceDate)} ·{" "}
+            {formatMoney(canceling.amount, canceling.currency)} prévus.
+          </p>
+          <div className="budget-occurrence__actions">
+            <ActionButton
+              action="cancel"
+              disabled={disabled}
+              onClick={closeOccurrence}
+            >
+              Garder l’échéance
+            </ActionButton>
+            <ActionButton
+              action="delete"
+              disabled={disabled}
+              onClick={async () => {
+                if (await budget.cancelOccurrence(canceling)) closeOccurrence();
+              }}
+            >
+              Annuler l’échéance
+            </ActionButton>
+          </div>
+        </ConfirmDialog>
+      )}
       {deleting && (
         <DeleteConfirmation
           className="monthly-event-delete-confirmation"
@@ -89,7 +127,10 @@ export const CalendarElements = ({ items, budget, disabled, onRealize }) => {
             .map((i) => i.occurrence)}
           disabled={disabled}
           onRealize={onRealize}
-          onCancel={budget.cancelOccurrence}
+          onCancel={(occurrence, trigger) => {
+            returnTo.current = trigger;
+            setCanceling(occurrence);
+          }}
         />
       )}
       <ul className="budget-occurrence-list">

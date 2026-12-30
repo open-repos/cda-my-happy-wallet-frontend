@@ -23,6 +23,27 @@
 .budget-forecast__filters select {
   min-width: 8rem;
 }
+.budget-forecast__filters input[type="range"] {
+  width: min(18rem, 100%);
+  min-width: 0;
+  padding: 0;
+  accent-color: var(--ds-color-data-income);
+}
+.budget-forecast__range-limits {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--ds-primitive-font-size-sm);
+}
+.budget-forecast__month {
+  display: grid;
+  justify-items: start;
+  gap: var(--ds-primitive-space-2);
+  margin-top: var(--ds-primitive-space-3);
+}
+.budget-forecast__month select {
+  min-height: 44px;
+  max-width: 100%;
+}
 .budget-forecast__filters :is(input, select) {
   min-height: var(--ds-size-control-min-height);
   max-width: 100%;

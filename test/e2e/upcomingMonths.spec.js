@@ -17,7 +17,7 @@ for (const viewport of [
     await page.getByRole("link", { name: "Voir les prochains mois" }).click();
     await expect(page).toHaveTitle("Prochains mois | My Happy Wallet");
     const table = page.getByRole("table", { name: "Prévisions mensuelles" });
-    await expect(table.getByRole("row")).toHaveCount(13);
+    await expect(table.getByRole("row")).toHaveCount(7);
     await expect(
       table.getByRole("row", { name: /décembre 2026.*Solde négatif/ })
     ).toBeVisible();
@@ -39,10 +39,8 @@ for (const viewport of [
         () => document.documentElement.scrollWidth > innerWidth
       )
     ).toBe(false);
-    await page
-      .getByRole("combobox", { name: "Horizon de prévision" })
-      .selectOption("6");
-    await expect(table.getByRole("row")).toHaveCount(7);
+    await page.getByRole("slider", { name: "Horizon de prévision" }).fill("12");
+    await expect(table.getByRole("row")).toHaveCount(13);
     await page.getByLabel("À partir de").fill("2026-11");
     await expect(table.getByRole("rowheader").first()).toHaveText(
       "novembre 2026"
@@ -102,9 +100,7 @@ test("forecast loading, retry and empty results remain explicit", async ({
     page.getByRole("table", { name: "Prévisions mensuelles" })
   ).toBeVisible();
   mode = "empty";
-  await page
-    .getByRole("combobox", { name: "Horizon de prévision" })
-    .selectOption("3");
+  await page.getByRole("slider", { name: "Horizon de prévision" }).fill("3");
   await expect(
     page.getByText("Aucune prévision pour cette période.", { exact: true })
   ).toBeVisible();

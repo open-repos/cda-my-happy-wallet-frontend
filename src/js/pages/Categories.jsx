@@ -5,8 +5,10 @@ import { Link } from "react-router-dom";
 import { LiveMessage } from "../components/LiveMessage";
 import { useAnnouncesLoading } from "../hooks/useAnnouncesLoading";
 import { CategoryForm } from "../components/Categories/CategoryForm";
+import { ConfirmDialog } from "../components/Forms/ConfirmDialog";
 import { CategoryMark } from "../components/Categories/CategoryLabel";
 import { useCategories } from "../hooks/useCategories";
+import { foldText } from "../utils/filterOptions";
 import {
   categoriesInTreeOrder,
   categoryPath,
@@ -18,6 +20,8 @@ import "../../css/Categories.css";
 function Categories() {
   const [editedCategory, setEditedCategory] = useState(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [query, setQuery] = useState("");
   const state = useCategories();
   const byId = useMemo(
     () => indexCategories(state.categories),
@@ -71,11 +75,19 @@ function Categories() {
     if (result.ok || result.code === "CATEGORY_NOT_FOUND") closeForm();
     return result;
   };
-  const remove = async () => {
-    if (!editedCategory) return;
-    const result = await state.deleteCategory(editedCategory.id);
-    if (result.ok || result.code === "CATEGORY_NOT_FOUND") closeForm();
+  const remove = async (category) => {
+    if (!category) return;
+    const result = await state.deleteCategory(category.id);
+    if (result.ok || result.code === "CATEGORY_NOT_FOUND") {
+      if (pendingDelete) {
+        setPendingDelete(null);
+        requestAnimationFrame(() => addButtonRef.current?.focus());
+      } else closeForm();
+    }
   };
+  const visible = categories.filter((category) =>
+    foldText(categoryPath(category, byId)).includes(foldText(query.trim()))
+  );
 
   return (
     <main className="operations-container categories-container">
@@ -117,8 +129,29 @@ function Categories() {
           isSaving={state.mutationStatus === "loading"}
           onCancel={closeForm}
           onSave={save}
-          onDelete={remove}
+          onDelete={() => remove(editedCategory)}
+          deleteError={state.mutationStatus === "error" ? state.message : ""}
         />
+      )}
+      {pendingDelete && (
+        <ConfirmDialog
+          label={`Supprimer « ${categoryPath(pendingDelete, byId)} » ?`}
+          busy={state.mutationStatus === "loading"}
+          error={state.mutationStatus === "error" ? state.message : ""}
+          onCancel={() => setPendingDelete(null)}
+        >
+          <p>Supprimer « {categoryPath(pendingDelete, byId)} » ?</p>
+          <ActionButton action="cancel" onClick={() => setPendingDelete(null)}>
+            Annuler
+          </ActionButton>
+          <ActionButton
+            action="delete"
+            onClick={() => remove(pendingDelete)}
+            disabled={state.mutationStatus === "loading"}
+          >
+            Oui, supprimer
+          </ActionButton>
+        </ConfirmDialog>
       )}
       {/* Chargement annoncé par une région live toujours montée (#164). */}
       <LiveMessage
@@ -165,11 +198,20 @@ function Categories() {
               {state.categories.length > 1 ? "s" : ""}
             </span>
           </div>
+          <label className="category-form__name">
+            Rechercher dans les catégories
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          {!visible.length && <p role="status">Aucune catégorie trouvée.</p>}
           <ul
             className="categories-list"
             aria-labelledby="categories-list-title"
           >
-            {categories.map((category) => (
+            {visible.map((category) => (
               <li
                 key={category.id}
                 className={`categories-list__item${
@@ -181,12 +223,21 @@ function Categories() {
                 <CategoryMark category={category} />
                 <span className="categories-list__name">
                   {categoryPath(category, byId)}
-                  {!category.color && (
-                    <span className="categories-list__hint">Sans couleur</span>
-                  )}
+                  <span className="categories-list__hint">
+                    {byId.has(category.parentId)
+                      ? "Sous-catégorie"
+                      : "Principale"}
+                    {!category.color && (
+                      <>
+                        {" "}
+                        · <span>Sans couleur</span>
+                      </>
+                    )}
+                  </span>
                 </span>
                 <ActionButton
                   action="edit"
+                  iconOnly
                   type="button"
                   className="one-off-button one-off-button--secondary"
                   onClick={(event) => openEdit(category, event)}
@@ -194,6 +245,13 @@ function Categories() {
                 >
                   Modifier
                 </ActionButton>
+                <ActionButton
+                  action="delete"
+                  iconOnly
+                  aria-label={`Supprimer ${categoryPath(category, byId)}`}
+                  onClick={() => setPendingDelete(category)}
+                  disabled={state.mutationStatus === "loading"}
+                />
               </li>
             ))}
           </ul>
