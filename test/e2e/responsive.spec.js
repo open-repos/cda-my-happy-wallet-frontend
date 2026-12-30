@@ -373,13 +373,14 @@ for (const viewport of viewports) {
     // Défaut : dépenses du mois par catégorie, en secteurs.
     await expect(page.locator(".analytics-chart canvas")).toBeVisible();
     await expect(
-      page.getByRole("img", { name: /^Graphique en secteurs : dépenses/ })
+      page.getByRole("img", { name: /^Graphique en mosaïque : dépenses/ })
     ).toBeVisible();
     await expect(
       page.getByRole("table", { name: "Dépenses par catégorie" })
     ).toContainText("Alimentation");
 
     // Mois ventilés par catégorie, en barres empilées, sur 12 mois.
+    await page.locator(".analytics__filters summary").click();
     await page.getByLabel("Regrouper par").selectOption("month");
     await page.getByLabel("Ventiler").selectOption("category");
     await page.getByLabel("Période").selectOption("12m");

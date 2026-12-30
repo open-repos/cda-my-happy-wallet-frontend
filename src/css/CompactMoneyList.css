@@ -47,11 +47,21 @@
   .compact-money-list .compact-money-table__row .compact-money-table__actions {
     grid-column: auto;
   }
-  .compact-money-list
-    .compact-money-table__row[data-swipe-open]
+  .compact-money-table .compact-money-table__actions > div {
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+  }
+  .compact-money-table
     .compact-money-table__actions
-    .action-button--icon-only {
-    width: clamp(44px, 13vw, 56px);
+    .action-button--icon-only[data-variant] {
+    flex: 0 0 44px;
+  }
+  .compact-money-table
+    [data-swipe-open]
+    .compact-money-table__actions
+    .action-button--icon-only[data-variant] {
+    flex-basis: clamp(44px, 13vw, 56px);
   }
 }
 .compact-money-list[data-density="compact"] .compact-money-table__mobile-icon,

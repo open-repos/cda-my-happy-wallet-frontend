@@ -13,7 +13,7 @@
 }
 
 .analytics__header,
-.analytics__controls,
+.analytics__filters,
 .analytics__result {
   padding: var(--ds-space-card);
   border-radius: var(--ds-radius-card);
@@ -54,8 +54,15 @@
   color: var(--ds-color-text-primary);
   background: var(--ds-color-background-canvas);
 }
-.analytics__advanced {
-  grid-column: 1 / -1;
+.analytics__filters summary {
+  min-height: 44px;
+  padding-block: 0.45rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.analytics__filters summary .analytics__hint {
+  margin-inline-start: 0.55rem;
+  font-weight: 400;
 }
 .analytics h2 {
   margin: 0;

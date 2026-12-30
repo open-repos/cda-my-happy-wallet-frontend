@@ -296,51 +296,51 @@ const Analyses = () => {
       {envelopeView && <EnvelopeSection analysis />}
 
       <div className="analytics__operation-view" hidden={envelopeView}>
-        <form
-          className="analytics__controls"
-          onSubmit={(event) => event.preventDefault()}
-        >
-          <div className="analytics__advanced">
-            <h2>
-              <FontAwesomeIcon icon={faFilter} aria-hidden="true" /> Filtres et
-              représentation
-            </h2>
-          </div>
-          <Select
-            id="analytics-metric"
-            label="Indicateur"
-            value={state.metric}
-            options={METRICS}
-            onChange={(metric) => update({ metric })}
-          />
-          <Select
-            id="analytics-group"
-            label="Regrouper par"
-            value={state.groupBy}
-            options={GROUPINGS.filter(
-              (option) => option.value !== "kind" || state.metric === "net"
-            )}
-            onChange={(groupBy) => update({ groupBy })}
-          />
-          {isTemporal(state.groupBy) && (
+        <details className="analytics__filters">
+          <summary>
+            <FontAwesomeIcon icon={faFilter} aria-hidden="true" /> Filtres
+            <span className="analytics__hint">
+              {METRICS.find(({ value }) => value === state.metric).label} ·{" "}
+              {GROUPINGS.find(({ value }) => value === state.groupBy).label}
+              {state.splitBy !== "none" &&
+                ` · ${
+                  SPLITS.find(({ value }) => value === state.splitBy).label
+                }`}
+            </span>
+          </summary>
+          <form
+            className="analytics__controls"
+            onSubmit={(event) => event.preventDefault()}
+          >
             <Select
-              id="analytics-split"
-              label="Ventiler"
-              value={state.splitBy}
-              options={SPLITS.filter(
+              id="analytics-metric"
+              label="Indicateur"
+              value={state.metric}
+              options={METRICS}
+              onChange={(metric) => update({ metric })}
+            />
+            <Select
+              id="analytics-group"
+              label="Regrouper par"
+              value={state.groupBy}
+              options={GROUPINGS.filter(
                 (option) => option.value !== "kind" || state.metric === "net"
               )}
-              onChange={(splitBy) => update({ splitBy })}
+              onChange={(groupBy) => update({ groupBy })}
             />
-          )}
-          <Select
-            id="analytics-chart"
-            label="Type de graphique"
-            value={state.chart}
-            options={chartOptions}
-            onChange={(chart) => update({ chart })}
-          />
-        </form>
+            {isTemporal(state.groupBy) && (
+              <Select
+                id="analytics-split"
+                label="Ventiler"
+                value={state.splitBy}
+                options={SPLITS.filter(
+                  (option) => option.value !== "kind" || state.metric === "net"
+                )}
+                onChange={(splitBy) => update({ splitBy })}
+              />
+            )}
+          </form>
+        </details>
 
         {/* États annoncés par des régions live toujours montées (#164, #171) ;
           les copies visibles sont masquées aux lecteurs d'écran. */}
@@ -363,6 +363,13 @@ const Analyses = () => {
             </p>
           </div>
           <div className="analytics__period">
+            <Select
+              id="analytics-chart"
+              label="Type de graphique"
+              value={state.chart}
+              options={chartOptions}
+              onChange={(chart) => update({ chart })}
+            />
             <Select
               id="analytics-period"
               label="Période"

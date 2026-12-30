@@ -94,9 +94,33 @@ test("searches the category hierarchy in the operation editor", async ({
     route.fulfill({ json: categoryPageWithHierarchy })
   );
   await page.goto("/operations");
-  await page
-    .getByRole("button", { name: "Modifier Courses", exact: true })
-    .click();
+  const edit = page.getByRole("button", {
+    name: "Modifier Courses",
+    exact: true,
+  });
+  const row = edit.locator("xpath=ancestor::tr");
+  const title = row.getByRole("button", { name: "Courses", exact: true });
+  const box = await title.boundingBox();
+  const x = box.x + box.width - 6,
+    y = box.y + box.height / 2;
+  const touch = await page.context().newCDPSession(page);
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  for (const distance of [16, 32, 48, 64]) {
+    await touch.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [{ x: x - distance, y }],
+    });
+  }
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await expect(row).toHaveAttribute("data-swipe-open", "true");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await edit.tap();
   const picker = page.getByRole("combobox", { name: "Catégorie", exact: true });
   await picker.tap();
   await page
@@ -227,6 +251,7 @@ test("shares the Transport breakdown between Home and Analytics", async ({
       parentCategoryId: "10",
       categoryLevel: "subcategory",
     });
+  await page.locator(".analytics__filters summary").click();
   await page.getByLabel("Indicateur").selectOption("income");
   await expect
     .poll(() => queries.at(-1))

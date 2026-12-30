@@ -48,6 +48,9 @@ for (const width of [320, 390, 768, 1440])
         name: "Supprimer Courses",
         exact: true,
       });
+      expect(
+        Math.abs((await edit.boundingBox()).y - (await remove.boundingBox()).y)
+      ).toBeLessThan(2);
       const dangerStyle = await remove.evaluate((el) => {
         const s = getComputedStyle(el);
         return {

@@ -175,6 +175,7 @@
   place-items: center;
   flex: 0 0 60px;
   width: 60px;
+  height: 60px;
   font-size: 0.82rem;
 }
 .goal-card__ring > * {
@@ -182,6 +183,7 @@
 }
 .goal-card__ring svg {
   width: 100%;
+  height: 100%;
   fill: none;
   stroke: var(--ds-color-border-subtle);
   stroke-width: 4;
