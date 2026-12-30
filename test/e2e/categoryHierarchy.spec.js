@@ -86,13 +86,10 @@ test("edits a nested category with a composed emoji at iPhone width", async ({
   await expect(emoji).toHaveValue("👩🏽‍⚕️");
 });
 
-test("searches the category hierarchy in the operation editor", async ({
+test("keeps the operation actions on the same row after a swipe", async ({
   page,
 }) => {
   await prepareProtectedPage(page);
-  await page.route(base, (route) =>
-    route.fulfill({ json: categoryPageWithHierarchy })
-  );
   await page.goto("/operations");
   const edit = page.getByRole("button", {
     name: "Modifier Courses",
@@ -119,8 +116,24 @@ test("searches the category hierarchy in the operation editor", async ({
     touchPoints: [],
   });
   await expect(row).toHaveAttribute("data-swipe-open", "true");
+  await expect(edit).toBeVisible();
+  await expect(
+    row.getByRole("button", { name: "Supprimer Courses", exact: true })
+  ).toBeVisible();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await edit.tap();
+});
+
+test("searches the category hierarchy in the operation editor", async ({
+  page,
+}) => {
+  await prepareProtectedPage(page);
+  await page.route(base, (route) =>
+    route.fulfill({ json: categoryPageWithHierarchy })
+  );
+  await page.goto("/operations");
+  await page
+    .getByRole("button", { name: "Modifier Courses", exact: true })
+    .tap();
   const picker = page.getByRole("combobox", { name: "Catégorie", exact: true });
   await picker.tap();
   await page

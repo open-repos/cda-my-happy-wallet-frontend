@@ -175,6 +175,7 @@ const Result = ({ data, state, ranks, categories, onOpen }) => {
 /** Explorateur : indicateur, regroupement, ventilation, type et période dans l'URL. */
 const Analyses = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const pendingSearch = useRef(null);
   const heading = useRef(null);
   const envelopeView =
     searchParams.get("view") === "envelopes" ||
@@ -233,11 +234,19 @@ const Analyses = () => {
       ? EMPTY
       : "";
 
+  // Plusieurs choix peuvent précéder le rendu qui confirme la navigation.
+  const currentParams = () =>
+    pendingSearch.current?.base === searchParams
+      ? pendingSearch.current.params
+      : searchParams;
+  const navigateTo = (params, options) => {
+    pendingSearch.current = { base: searchParams, params };
+    setSearchParams(params, options);
+  };
+
   // Les dates saisies remplacent l'entrée d'historique au lieu d'en ajouter.
   const update = (changes, { replace = false } = {}) => {
-    // L'URL est mise à jour avant le rendu du routeur. Partir de celle-ci
-    // conserve les filtres même si deux sélections se suivent rapidement.
-    const current = new URLSearchParams(window.location.search);
+    const current = currentParams();
     const next = { ...parseExplorerParams(current, today), ...changes };
     // Normalise les combinaisons incompatibles avant d'écrire l'URL.
     const params = toSearchParams(
@@ -246,7 +255,7 @@ const Analyses = () => {
     for (const key of ["view", "envelopeMonth", "occurrence"]) {
       if (current.has(key)) params.set(key, current.get(key));
     }
-    setSearchParams(params, { replace });
+    navigateTo(params, { replace });
   };
   const openCategory = (parentCategoryId) => {
     update({ parentCategoryId });
@@ -256,9 +265,9 @@ const Analyses = () => {
     ({ id }) => id === state.parentCategoryId
   )?.name;
   const chooseView = (view) => {
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(currentParams());
     params.set("view", view);
-    setSearchParams(params);
+    navigateTo(params);
   };
 
   const chartOptions = CHART_TYPES.filter((option) =>
