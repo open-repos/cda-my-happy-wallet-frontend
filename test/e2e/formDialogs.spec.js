@@ -46,6 +46,12 @@ const assertFits = async (dialog) => {
   ).toEqual({ overflow: false, wideFields: [] });
 };
 
+const assertDirection = async (radio, icon) => {
+  await expect(
+    radio.locator("..").locator(`svg[data-icon="${icon}"][aria-hidden="true"]`)
+  ).toBeVisible();
+};
+
 const assertAboveKeyboard = async (field) => {
   await expect
     .poll(() =>
@@ -105,6 +111,15 @@ for (const width of [320, 390, 768, 1440]) {
       name: "Ajouter un élément fixe",
     });
     await expect(dialog).toBeVisible();
+    const charge = dialog.getByRole("radio", { name: "Charge", exact: true });
+    const income = dialog.getByRole("radio", { name: "Entrée", exact: true });
+    await assertDirection(charge, "arrow-up");
+    await assertDirection(income, "arrow-down");
+    await charge.focus();
+    await charge.press("ArrowRight");
+    await expect(income).toBeChecked();
+    await income.press("ArrowLeft");
+    await expect(charge).toBeChecked();
     await expect(page.locator("#root")).toHaveAttribute("inert", "");
     await expect(page.locator(".quick-add-dock")).toBeHidden();
     await page.evaluate(() => window.setKeyboardViewport(380, 24));
@@ -115,11 +130,11 @@ for (const width of [320, 390, 768, 1440]) {
     await assertAboveKeyboard(dialog.getByLabel("Montant total par échéance"));
     await dialog.getByLabel("Ma part de la charge (%)").fill("50");
     await assertAboveKeyboard(dialog.getByLabel("Ma part de la charge (%)"));
-    await dialog.getByRole("radio", { name: "Entrée", exact: true }).check();
+    await income.check();
     await dialog.getByLabel("Titre de l’entrée").fill("Pension");
     await assertAboveKeyboard(dialog.getByLabel("Titre de l’entrée"));
     await dialog.getByLabel("Montant reçu par mois").fill("250,50");
-    await dialog.getByRole("radio", { name: "Charge", exact: true }).check();
+    await charge.check();
     await expect(title).toHaveValue("Loyer partagé");
     await assertAboveKeyboard(title);
     await assertFits(dialog);
@@ -166,6 +181,14 @@ for (const width of [320, 390, 768, 1440]) {
       .click();
     const form = page.locator(".one-off-form");
     await expect(form).toBeVisible();
+    await assertDirection(
+      form.getByRole("radio", { name: "Dépense" }),
+      "arrow-up"
+    );
+    await assertDirection(
+      form.getByRole("radio", { name: "Entrée" }),
+      "arrow-down"
+    );
     const date = form.locator('input[type="date"]');
     await date.fill("2026-10-28");
     await expect(date).toHaveCSS("appearance", "none");
@@ -261,6 +284,19 @@ for (const [path, triggerName, choice, submit] of [
     const scrollBefore = await layout.evaluate((el) => el.scrollTop);
     await page.getByRole("button", { name: choice }).click();
     const dialog = page.getByRole("dialog", { name: "Création au budget" });
+    if (submit) {
+      const impact = dialog.getByRole("group", {
+        name: "Impact sur le budget",
+      });
+      await assertDirection(
+        impact.getByRole("radio", { name: "Dépense" }),
+        "arrow-up"
+      );
+      await assertDirection(
+        impact.getByRole("radio", { name: "Entrée" }),
+        "arrow-down"
+      );
+    }
     const title = dialog.getByLabel("Titre", { exact: true });
     await title.fill("Exemple synthétique");
     await page.evaluate(() => window.setKeyboardViewport(380, 24));

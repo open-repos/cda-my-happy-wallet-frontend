@@ -3,6 +3,7 @@ import { FormHeader } from "../Forms/FormHeader";
 import { FormActions } from "../Actions/FormActions";
 import { DeleteConfirmation } from "../Actions/DeleteConfirmation";
 import { ActionButton } from "../Actions/ActionButton";
+import { OperationDirectionIcon } from "../CompactOperations/OperationDirectionIcon";
 import { useFormFocus } from "../../hooks/useFormFocus";
 import React, { useEffect, useId, useRef, useState } from "react";
 import {
@@ -247,6 +248,7 @@ export const MonthlyEventForm = ({
               checked={values.kind === "DEPENSE"}
               onChange={update}
             />
+            <OperationDirectionIcon />
             Dépense
           </label>
           <label htmlFor={controlId("income")}>
@@ -258,6 +260,7 @@ export const MonthlyEventForm = ({
               checked={values.kind === "ENTREE"}
               onChange={update}
             />
+            <OperationDirectionIcon incoming />
             Entrée
           </label>
         </fieldset>
