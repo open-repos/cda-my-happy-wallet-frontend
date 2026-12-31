@@ -20,6 +20,31 @@ const fits = async (page) => {
     );
   }
 };
+
+test("chooses an envelope month and year using named lists", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const state = await prepareEnvelopePage(page);
+  const picker = page.getByRole("group", { name: "Mois des enveloppes" });
+  const month = picker.getByRole("combobox", { name: "Mois", exact: true });
+  const year = picker.getByRole("combobox", { name: "Année", exact: true });
+  await page.goto("/analyses?view=envelopes&envelopeMonth=2025-12");
+  await expect(month).toHaveValue("12");
+  await expect(year).toHaveValue("2025");
+  await year.focus();
+  await year.press("ArrowUp");
+  await expect(year).toHaveValue("2026");
+  await expect(month).toHaveValue("10");
+  await expect(month.getByRole("option", { name: "novembre" })).toHaveCount(0);
+  await month.selectOption({ label: "septembre" });
+  await expect(month).toHaveValue("09");
+  await expect
+    .poll(() => state.reads.some((url) => url.includes("month=2026-09")))
+    .toBe(true);
+  await fits(page);
+});
+
 for (const width of [320, 390, 768, 1440])
   for (const theme of ["light", "dark"]) {
     test(`integrated cards, detail and annual analysis at ${width}px ${theme}`, async ({
