@@ -18,6 +18,98 @@ const fits = async (page) => {
     );
   }
 };
+
+for (const { width, theme, income, expense } of [
+  {
+    width: 390,
+    theme: "light",
+    income: "233, 244, 237",
+    expense: "251, 239, 228",
+  },
+  { width: 1440, theme: "dark", income: "32, 55, 47", expense: "64, 45, 35" },
+]) {
+  test(`fixed totals and operations share the approved colours at ${width}px ${theme}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await prepareProtectedPage(page);
+    await page.addInitScript(
+      (theme) => localStorage.setItem("mhw-theme", theme),
+      theme
+    );
+    await page.route(/\/v1\/operations(?:\?.*)?$/, (route) =>
+      route.fulfill({
+        json: {
+          data: [
+            {
+              id: 1,
+              title: "Courses",
+              amount: "42.50",
+              currency: "EUR",
+              type: "DEPENSE",
+              operationDate: "2026-10-18",
+              categoryId: 4,
+            },
+            {
+              id: 2,
+              title: "Prime ponctuelle",
+              amount: "150.00",
+              currency: "EUR",
+              type: "ENTREE",
+              operationDate: "2026-09-30",
+              categoryId: 4,
+            },
+          ],
+          meta: { limit: 20, hasNext: false, nextCursor: null },
+        },
+      })
+    );
+
+    await page.goto("/home/operations-fixes");
+    const incomeTotal = page.getByLabel("Entrées fixes mensuelles");
+    const expenseTotal = page.getByLabel("Charges personnelles mensuelles");
+    await expect(incomeTotal).toContainText(/^\+2\s*000,00/);
+    await expect(expenseTotal).toContainText(/^[-−]800,00/);
+    await expect(incomeTotal.locator("..")).toHaveCSS(
+      "background-color",
+      `rgb(${income})`
+    );
+    await expect(expenseTotal.locator("..")).toHaveCSS(
+      "background-color",
+      `rgb(${expense})`
+    );
+    await expect(expenseTotal.locator("..")).toContainText("Ma part mensuelle");
+    await fits(page);
+
+    await page.goto("/operations");
+    const table = page.getByRole("table", {
+      name: "Opérations ponctuelles enregistrées",
+    });
+    const check = async (name, type, background, amount) => {
+      const row = table
+        .getByRole("row")
+        .filter({ has: page.getByRole("button", { name, exact: true }) });
+      const badge = row.locator(".compact-money-table__kind .money-flow-badge");
+      await expect(badge).toHaveText(type);
+      await expect(badge).toBeVisible();
+      await expect(badge.locator("svg")).toBeVisible();
+      await expect(badge).toHaveCSS("background-color", `rgb(${background})`);
+      await expect(row.locator(".compact-money-table__amount")).toContainText(
+        amount
+      );
+      await expect(
+        row.getByText("Alimentation", { exact: true })
+      ).toBeVisible();
+      await expect(
+        row.getByRole("button", { name: `Modifier ${name}` })
+      ).toBeVisible();
+    };
+    await check("Courses", "Dépense", expense, /−\s*42,50/);
+    await check("Prime ponctuelle", "Entrée", income, /\+\s*150,00/);
+    await fits(page);
+  });
+}
+
 for (const width of [320, 390, 768, 1440])
   for (const theme of ["light", "dark"]) {
     test(`compact operations, explicit inline editing and creation fit ${width}px ${theme}`, async ({

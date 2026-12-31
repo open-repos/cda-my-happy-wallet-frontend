@@ -23,7 +23,7 @@
   background: var(--ds-color-background-canvas);
   font-weight: 700;
 }
-.compact-money-table__direction {
+.compact-money-table__direction.money-flow-label {
   display: none;
 }
 .compact-money-table__row {
@@ -197,12 +197,7 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-}
-.compact-money-table__amount--income {
-  color: var(--ds-color-data-income);
-}
-.compact-money-table__amount--expense {
-  color: var(--ds-color-data-expense);
+  color: var(--money-flow-ink);
 }
 .compact-money-table__amount small {
   font-size: 0.75rem;
@@ -676,6 +671,77 @@
 .compact-money-list__empty {
   margin: 1rem 0;
   color: var(--ds-color-text-secondary);
+}
+
+@media (max-width: 63.999rem) {
+  .compact-money-list--page[data-density="detailed"] .compact-money-table__row {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    grid-template-areas:
+      "kind actions"
+      "title actions"
+      "category actions"
+      "date actions"
+      "amount actions";
+    gap: 0.125rem 0.5rem;
+    margin-bottom: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--ds-color-border-subtle);
+    border-inline-start: 3px solid var(--money-flow-border);
+    border-radius: var(--ds-radius-control);
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table__row
+    > :is(
+      .compact-money-table__kind,
+      .compact-money-table__category,
+      .compact-money-table__date
+    ) {
+    display: block;
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table__kind {
+    grid-area: kind;
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table__title {
+    grid-area: title;
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table__title
+    > button {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table__mobile-icon {
+    display: none;
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table__category {
+    grid-area: category;
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table__category
+    .category-label {
+    white-space: normal;
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table__date {
+    grid-area: date;
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table
+    .compact-money-table__amount {
+    grid-area: amount;
+    text-align: start;
+    font-size: 0.875rem;
+    white-space: normal;
+  }
+  .compact-money-list--page[data-density="detailed"]
+    .compact-money-table__row
+    .compact-money-table__actions {
+    grid-area: actions;
+  }
 }
 
 @media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
