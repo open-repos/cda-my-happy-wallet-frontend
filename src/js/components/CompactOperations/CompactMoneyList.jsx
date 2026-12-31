@@ -8,6 +8,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { CategoryLabel, CategoryMark } from "../Categories/CategoryLabel";
 import { OperationDirectionIcon } from "./OperationDirectionIcon";
+import "../../../css/MoneyFlow.css";
 import "../../../css/CompactMoneyList.css";
 
 const SORT_ICONS = {
@@ -46,6 +47,11 @@ export const CompactMoneyList = ({
   if (!editingId) frozen.current = null;
   const visible = frozen.current?.rows ?? rows;
   const editing = Boolean(editingId);
+  const hasDensityControl = Boolean(
+    toolbar || fixed || Object.keys(sortHeaders).length
+  );
+  const kindLabel = (kind) =>
+    kind === "income" ? "Entrée" : fixed ? "Charge" : "Dépense";
   const begin = (event) => {
     if (
       event.pointerType !== "touch" ||
@@ -71,11 +77,13 @@ export const CompactMoneyList = ({
   };
   return (
     <div
-      className="compact-money-list"
+      className={`compact-money-list${
+        hasDensityControl ? " compact-money-list--page" : ""
+      }`}
       data-density={compact ? "compact" : "detailed"}
     >
       {toolbar}
-      {(toolbar || fixed || Object.keys(sortHeaders).length > 0) && (
+      {hasDensityControl && (
         <button
           type="button"
           className="compact-money-list__density"
@@ -150,6 +158,7 @@ export const CompactMoneyList = ({
               ) : (
                 <tr
                   className="compact-money-table__row"
+                  data-money-flow={row.kind}
                   data-swipe-open={swiped === row.id || undefined}
                   onPointerDown={begin}
                   onPointerUp={(event) => end(row.id, event)}
@@ -165,17 +174,11 @@ export const CompactMoneyList = ({
                     <span className="compact-money-table__mobile-icon">
                       <CategoryMark category={row.category} />
                     </span>
-                    <span className="compact-money-table__direction">
+                    <span className="compact-money-table__direction money-flow-label money-flow-badge">
                       <OperationDirectionIcon
                         incoming={row.kind === "income"}
                       />
-                      <span className="sr-only">
-                        {row.kind === "income"
-                          ? "Entrée"
-                          : fixed
-                          ? "Charge"
-                          : "Dépense"}
-                      </span>
+                      <span className="sr-only">{kindLabel(row.kind)}</span>
                     </span>
                     <button
                       type="button"
@@ -198,15 +201,14 @@ export const CompactMoneyList = ({
                     <CategoryLabel category={row.category} />
                   </td>
                   <td className="compact-money-table__kind">
-                    {row.kind === "income"
-                      ? "Entrée"
-                      : fixed
-                      ? "Charge"
-                      : "Dépense"}
+                    <span className="money-flow-label money-flow-badge">
+                      <OperationDirectionIcon
+                        incoming={row.kind === "income"}
+                      />
+                      <span>{kindLabel(row.kind)}</span>
+                    </span>
                   </td>
-                  <td
-                    className={`compact-money-table__amount compact-money-table__amount--${row.kind}`}
-                  >
+                  <td className="compact-money-table__amount">
                     <span>
                       {row.kind === "income" ? "+" : "−"} {row.amount}
                     </span>

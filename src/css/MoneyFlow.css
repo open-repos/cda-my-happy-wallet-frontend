@@ -1,0 +1,59 @@
+:root {
+  --money-income-ink: #22533e;
+  --money-income-surface: #e9f4ed;
+  --money-income-border: #bfd7c7;
+  --money-expense-ink: #794421;
+  --money-expense-surface: #fbefe4;
+  --money-expense-border: #e4cbb4;
+}
+
+:root[data-theme="dark"] {
+  --money-income-ink: #b8e4cf;
+  --money-income-surface: #20372f;
+  --money-income-border: #507765;
+  --money-expense-ink: #ffd0a8;
+  --money-expense-surface: #402d23;
+  --money-expense-border: #976a47;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --money-income-ink: #b8e4cf;
+    --money-income-surface: #20372f;
+    --money-income-border: #507765;
+    --money-expense-ink: #ffd0a8;
+    --money-expense-surface: #402d23;
+    --money-expense-border: #976a47;
+  }
+}
+
+[data-money-flow="income"] {
+  --money-flow-ink: var(--money-income-ink);
+  --money-flow-surface: var(--money-income-surface);
+  --money-flow-border: var(--money-income-border);
+}
+
+[data-money-flow="expense"] {
+  --money-flow-ink: var(--money-expense-ink);
+  --money-flow-surface: var(--money-expense-surface);
+  --money-flow-border: var(--money-expense-border);
+}
+
+.money-flow-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375em;
+}
+
+.money-flow-label > svg {
+  flex: none;
+  transform: rotate(45deg);
+}
+
+.money-flow-badge {
+  padding: 0.125em 0.5em;
+  border-radius: 0.375em;
+  background: var(--money-flow-surface);
+  color: var(--money-flow-ink);
+  font-weight: 650;
+}
