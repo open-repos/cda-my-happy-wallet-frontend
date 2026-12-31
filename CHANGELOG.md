@@ -7,6 +7,14 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 
 ## [Unreleased]
 
+## [1.21.1] - 2026-12-31
+
+### Fixed
+
+- Restored consistent direction icons alongside the fixed item, one-off operation, and budget event type choices (#479).
+- Fixed the category mosaic when switching to income by keeping results paired with their active filters and skipping virtual chart labels (#481).
+- Replaced the envelope month field with bounded month and year selectors that work across browsers (#483).
+
 ## [1.21.0] - 2026-12-30
 
 ### Added
@@ -376,7 +384,8 @@ and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.ht
 - Replaced dynamic SSH host discovery with a pre-verified `known_hosts` file.
 - Isolated SSH credentials from validation and build jobs.
 
-[Unreleased]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.21.0...develop
+[Unreleased]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.21.1...develop
+[1.21.1]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.21.0...v1.21.1
 [1.21.0]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.20.1...v1.21.0
 [1.20.1]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.20.0...v1.20.1
 [1.20.0]: https://gitlab.com/formation-cda1/projet-chef-oeuvre-rapport/projet-00-myhappywallet-frontend/-/compare/v1.19.0...v1.20.0
