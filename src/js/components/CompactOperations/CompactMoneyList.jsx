@@ -4,11 +4,10 @@ import {
   faSort,
   faSortDown,
   faSortUp,
-  faArrowDown,
-  faArrowUp,
   faBars,
 } from "@fortawesome/free-solid-svg-icons";
 import { CategoryLabel, CategoryMark } from "../Categories/CategoryLabel";
+import { OperationDirectionIcon } from "./OperationDirectionIcon";
 import "../../../css/CompactMoneyList.css";
 
 const SORT_ICONS = {
@@ -167,9 +166,8 @@ export const CompactMoneyList = ({
                       <CategoryMark category={row.category} />
                     </span>
                     <span className="compact-money-table__direction">
-                      <FontAwesomeIcon
-                        icon={row.kind === "income" ? faArrowDown : faArrowUp}
-                        aria-hidden="true"
+                      <OperationDirectionIcon
+                        incoming={row.kind === "income"}
                       />
                       <span className="sr-only">
                         {row.kind === "income"

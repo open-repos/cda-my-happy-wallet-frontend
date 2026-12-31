@@ -3,6 +3,7 @@ import { FormHeader } from "../Forms/FormHeader";
 import { FormActions } from "../Actions/FormActions";
 import { DeleteConfirmation } from "../Actions/DeleteConfirmation";
 import { ActionButton } from "../Actions/ActionButton";
+import { OperationDirectionIcon } from "../CompactOperations/OperationDirectionIcon";
 import { CategorySelect } from "../Categories/CategorySelect";
 import { validateOperation } from "../../utils/oneOffOperationForm";
 import { normalizeAmount } from "../../utils/amountExpression";
@@ -189,6 +190,7 @@ export const OneOffOperationForm = ({
               checked={values.kind === "DEPENSE"}
               onChange={update}
             />
+            <OperationDirectionIcon />
             Dépense
           </label>
           <label>
@@ -199,6 +201,7 @@ export const OneOffOperationForm = ({
               checked={values.kind === "ENTREE"}
               onChange={update}
             />
+            <OperationDirectionIcon incoming />
             Entrée
           </label>
         </fieldset>
