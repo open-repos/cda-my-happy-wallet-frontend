@@ -154,6 +154,11 @@ describe("integrated envelope cards and monthly detail", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Voir les dépenses (3)" })
     );
+    const picker = screen.getByRole("group", { name: "Mois des enveloppes" });
+    const monthSelect = within(picker).getByRole("combobox", { name: "Mois" });
+    const yearSelect = within(picker).getByRole("combobox", { name: "Année" });
+    expect(monthSelect).toBeDisabled();
+    expect(yearSelect).toBeDisabled();
     const detail = await screen.findByRole("region", {
       name: "Détail de l’enveloppe",
     });
@@ -175,7 +180,9 @@ describe("integrated envelope cards and monthly detail", () => {
     fireEvent.click(
       within(detail).getByRole("button", { name: "Retour aux enveloppes" })
     );
-    expect(screen.getByLabelText("Mois des enveloppes")).toHaveValue(month);
+    expect(monthSelect).toBeEnabled();
+    expect(monthSelect).toHaveValue(month.slice(5));
+    expect(yearSelect).toHaveValue(month.slice(0, 4));
   });
   it("associates an existing eligible operation and exposes concurrent-state errors without deleting it", async () => {
     show();

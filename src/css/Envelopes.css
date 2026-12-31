@@ -42,6 +42,21 @@
   max-width: 100%;
   min-width: 0;
 }
+.envelope-month-select {
+  flex-basis: 14rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.envelope-month-select legend {
+  margin-block-end: var(--ds-primitive-space-2);
+  padding: 0;
+}
+.envelope-month-select__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-primitive-space-2);
+}
 .envelope-field input,
 .envelope-field select,
 .envelope-assignment select,
@@ -56,6 +71,14 @@
   border-radius: var(--ds-radius-control);
   font: inherit;
   font-size: max(1rem, 1em);
+}
+.envelope-month-select__controls select {
+  flex: 1 1 7ch;
+  width: auto;
+  max-width: 100%;
+}
+.envelope-month-select__controls select:first-child {
+  flex-basis: 12ch;
 }
 .envelope-field input:focus-visible,
 .envelope-field select:focus-visible,
