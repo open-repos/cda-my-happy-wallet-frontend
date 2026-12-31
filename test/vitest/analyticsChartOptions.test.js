@@ -223,6 +223,20 @@ describe("analyticsChartOption", () => {
     expect(net.series[0].data[0].itemStyle.color).toBe("#cc3300");
   });
 
+  it("only labels actual categories in an income mosaic", () => {
+    const option = analyticsChartOption(
+      data("category", [totals("9", "0.00", "5.00", { label: "Salaire" })]),
+      { metric: "income", chart: "mosaic" },
+      tokens
+    );
+    const [series] = option.series;
+    expect(series.label.formatter({ data: { value: 0 } })).toBe("");
+    expect(series.label.formatter({ data: undefined })).toBe("");
+    expect(normalize(series.label.formatter({ data: series.data[0] }))).toBe(
+      "100 % Salaire"
+    );
+  });
+
   it("keeps many categories readable: no canvas legend, cycled colours", () => {
     const many = Array.from({ length: 14 }, (_, index) =>
       totals(String(index + 1), `${index + 1}.00`, "0.00", {

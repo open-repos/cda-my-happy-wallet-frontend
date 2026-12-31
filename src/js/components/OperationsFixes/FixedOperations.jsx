@@ -4,6 +4,7 @@ import { ConfirmDialog } from "../Forms/ConfirmDialog";
 import { FormDialog } from "../Forms/FormDialog";
 import { ActionButton } from "../Actions/ActionButton";
 import { CompactMoneyList } from "../CompactOperations/CompactMoneyList";
+import { OperationDirectionIcon } from "../CompactOperations/OperationDirectionIcon";
 import { useSimulation } from "../Simulation/SimulationContext";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPen, faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -417,6 +418,7 @@ export const FixedOperations = () => {
                       });
                     }}
                   />
+                  <OperationDirectionIcon incoming={kind === "income"} />
                   {label}
                 </label>
               ))}

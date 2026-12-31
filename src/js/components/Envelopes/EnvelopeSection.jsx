@@ -13,18 +13,24 @@ import { LiveMessage } from "../LiveMessage";
 import { EnvelopeMetrics } from "./EnvelopeMetrics";
 import { EnvelopeStatistics } from "./EnvelopeStatistics";
 import { EnvelopeDetail } from "./EnvelopeDetail";
+import {
+  EnvelopeMonthSelect,
+  isSelectableEnvelopeMonth,
+} from "./EnvelopeMonthSelect";
 import "../../../css/Envelopes.css";
 
 export const EnvelopeSection = ({ analysis = false }) => {
   const unique = useId(),
     [search] = useSearchParams();
+  const currentMonth = envelopeMonth();
   const [period, setPeriod] = useState("month"),
-    [month, setMonth] = useState(() =>
-      /^\d{4}-(0[1-9]|1[0-2])$/.test(search.get("envelopeMonth") ?? "")
-        ? search.get("envelopeMonth")
-        : envelopeMonth()
-    );
-  const [year, setYear] = useState(envelopeMonth().slice(0, 4)),
+    [month, setMonth] = useState(() => {
+      const requested = search.get("envelopeMonth");
+      return isSelectableEnvelopeMonth(requested, currentMonth)
+        ? requested
+        : currentMonth;
+    });
+  const [year, setYear] = useState(currentMonth.slice(0, 4)),
     [currency, setCurrency] = useState("EUR");
   const [selected, setSelected] = useState(() =>
     /^\d+$/.test(search.get("occurrence") ?? "")
@@ -36,16 +42,13 @@ export const EnvelopeSection = ({ analysis = false }) => {
     [category, setCategory] = useState("all"),
     [horizon, setHorizon] = useState("6");
   const returnId = useRef(null);
-  const valid =
-    period === "month"
-      ? /^(19[7-9]\d|[2-9]\d{3})-(0[1-9]|1[0-2])$/.test(month)
-      : /^(19[7-9]\d|[2-9]\d{3})$/.test(year);
+  const valid = period === "month" || /^(19[7-9]\d|[2-9]\d{3})$/.test(year);
   const page = useEnvelopePage(
     "overview",
     { [period]: period === "month" ? month : year, currency },
     valid
   );
-  const to = shiftEnvelopeMonth(envelopeMonth(), -1),
+  const to = shiftEnvelopeMonth(currentMonth, -1),
     from = shiftEnvelopeMonth(to, 1 - Number(horizon));
   const trends = useEnvelopePage("analytics", { from, to, currency }, analysis);
   const loading = useAnnouncesLoading(page.status, page.loadingKey),
@@ -101,17 +104,12 @@ export const EnvelopeSection = ({ analysis = false }) => {
           </select>
         </label>
         {period === "month" ? (
-          <label className="envelope-field">
-            Mois des enveloppes
-            <input
-              type="month"
-              min="1970-01"
-              max={envelopeMonth()}
-              value={month}
-              disabled={Boolean(selected)}
-              onChange={(e) => setMonth(e.target.value)}
-            />
-          </label>
+          <EnvelopeMonthSelect
+            value={month}
+            latest={currentMonth}
+            disabled={Boolean(selected)}
+            onChange={setMonth}
+          />
         ) : (
           <label className="envelope-field">
             Année des enveloppes
@@ -119,7 +117,7 @@ export const EnvelopeSection = ({ analysis = false }) => {
               type="number"
               inputMode="numeric"
               min="1970"
-              max={envelopeMonth().slice(0, 4)}
+              max={currentMonth.slice(0, 4)}
               value={year}
               disabled={Boolean(selected)}
               onChange={(e) => setYear(e.target.value)}
