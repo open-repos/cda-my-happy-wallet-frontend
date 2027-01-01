@@ -5,7 +5,9 @@ import { budgetService } from "../../services/budgetService";
 import { currentParisMonth } from "../../hooks/useHomeBudget";
 import { useSimulation } from "../Simulation/SimulationContext";
 import { formatMoney } from "../BudgetCalendar/budgetFormat";
+import { OperationDirectionIcon } from "../CompactOperations/OperationDirectionIcon";
 import { LiveMessage } from "../LiveMessage";
+import "../../../css/MoneyFlow.css";
 
 /** Synthèse autoritaire : aucun total financier reconstruit depuis les listes. */
 export const FixedBudgetSummary = ({ overview = false }) => {
@@ -41,8 +43,14 @@ export const FixedBudgetSummary = ({ overview = false }) => {
     };
   }, [reload]);
   const status = state.key === key ? state.status : "loading";
-  const money = (value) =>
-    value == null ? "Indisponible" : formatMoney(value, currency);
+  const money = (value, direction) =>
+    value == null
+      ? "Indisponible"
+      : formatMoney(
+          direction === "expense" ? -Math.abs(Number(value)) : value,
+          currency,
+          { signed: Boolean(direction) }
+        );
   return (
     <div className="fixed-budget-summary">
       {overview && (
@@ -92,19 +100,31 @@ export const FixedBudgetSummary = ({ overview = false }) => {
             {[
               [
                 "Entrées fixes mensuelles",
-                "Entrées / mois",
+                "Entrées fixes",
                 state.summary.fixedIncome,
+                "income",
               ],
               [
                 "Charges personnelles mensuelles",
-                "Mes charges / mois",
+                "Charges fixes",
                 state.summary.fixedExpense,
+                "expense",
               ],
               ["Solde fixe mensuel", "Solde fixe / mois", state.summary.base],
-            ].map(([label, title, value]) => (
-              <div key={label}>
-                <dt>{title}</dt>
-                <dd aria-label={label}>{money(value)}</dd>
+            ].map(([label, title, value, direction]) => (
+              <div key={label} data-money-flow={direction}>
+                <dt className={direction ? "money-flow-label" : undefined}>
+                  {direction && (
+                    <OperationDirectionIcon incoming={direction === "income"} />
+                  )}
+                  {title}
+                </dt>
+                <dd aria-label={label}>{money(value, direction)}</dd>
+                {direction === "expense" && (
+                  <dd className="fixed-operations__metric-scope">
+                    Ma part mensuelle
+                  </dd>
+                )}
               </div>
             ))}
           </dl>

@@ -80,6 +80,19 @@
   font-size: 1.5rem;
   font-variant-numeric: tabular-nums;
 }
+.fixed-operations__metrics > [data-money-flow] {
+  border-color: var(--money-flow-border);
+  background: var(--money-flow-surface);
+  color: var(--money-flow-ink);
+}
+.fixed-operations__metrics > [data-money-flow] dt {
+  font-weight: 650;
+}
+.fixed-operations__metrics dd.fixed-operations__metric-scope {
+  margin-block-start: var(--ds-primitive-space-1);
+  color: var(--ds-color-text-secondary);
+  font-size: 0.8125rem;
+}
 .fixed-operations__metrics > div:last-child {
   background: var(--ds-color-background-canvas);
   color: var(--ds-color-text-primary);
